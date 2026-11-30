@@ -1,0 +1,16 @@
+const r = require('express').Router();
+const { requiereLogin, requiereAdmin } = require('../middleware/auth');
+const auth = require('../controllers/authController'), act = require('../controllers/actividadController');
+const adm = require('../controllers/adminController'), inf = require('../controllers/informeController');
+r.get('/', (q, s) => s.redirect(q.session.usuario ? '/bandeja' : '/login'));
+r.get('/login', auth.verLogin); r.post('/login', auth.login);
+r.get('/registro', auth.verRegistro); r.post('/registro', auth.registro);
+r.get('/salir', auth.logout);
+r.get('/bandeja', requiereLogin, (q, s, n) => q.session.usuario.rol === 'admin' ? s.redirect('/admin') : n(), act.bandeja);
+r.get('/actividades/nueva', requiereLogin, act.nuevo); r.post('/actividades', requiereLogin, act.crear);
+r.get('/actividades/:id/editar', requiereLogin, act.editar); r.post('/actividades/:id/editar', requiereLogin, act.actualizar);
+r.post('/actividades/:id/eliminar', requiereLogin, act.eliminar);
+r.get('/actividades', requiereLogin, act.lista); r.get('/logros', requiereLogin, act.logros);
+r.get('/informe', requiereLogin, inf.descargar);
+r.get('/admin', requiereAdmin, adm.panel); r.post('/admin/usuarios/:id/eliminar', requiereAdmin, adm.eliminarUsuario);
+module.exports = r;

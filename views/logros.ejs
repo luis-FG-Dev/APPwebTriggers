@@ -1,0 +1,5 @@
+<%- include('partials/cabecera') %>
+<div class="titulo"><h1>Logros</h1><small><%= logros.filter(l => l.fecha).length %> de <%= logros.length %> desbloqueados</small></div>
+<div class="logros"><% logros.forEach((l, i) => { %><section class="tarjeta logro <%= l.fecha ? '' : 'bloq' %>" style="--i:<%= i %>">
+<span class="ico"><%= l.fecha ? l.icono : '🔒' %></span><b><%= l.nombre %></b><small><%= l.descripcion %></small><small><%= l.fecha ? 'Desde ' + l.fecha : 'Bloqueado' %></small></section><% }) %></div>
+<%- include('partials/pie') %>

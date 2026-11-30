@@ -1,0 +1,11 @@
+<%- include('partials/cabecera') %>
+<div class="titulo"><h1>Panel general</h1></div>
+<div class="rejilla"><section class="tarjeta kpi" style="--i:0"><small>Usuarios</small><b class="cuenta" data-n="<%= usuarios.length %>">0</b></section>
+<section class="tarjeta kpi" style="--i:1"><small>Actividades</small><b class="cuenta" data-n="<%= totales.actividades %>">0</b></section>
+<section class="tarjeta kpi" style="--i:2"><small>Minutos</small><b class="cuenta" data-n="<%= totales.minutos %>">0</b></section></div>
+<section class="tarjeta" style="--i:3"><h2>Usuarios</h2><table><% usuarios.forEach(u => { %><tr><td><b><%= u.nombre %></b></td><td><%= u.correo %></td><td><span class="etiqueta"><%= u.rol %></span></td><td><%= u.actividades %> act.</td>
+<td><% if (u.rol !== 'admin') { %><form method="post" action="/admin/usuarios/<%= u.id %>/eliminar" data-borrar><button class="link">Eliminar</button></form><% } %></td></tr><% }) %></table></section>
+<section class="tarjeta" style="--i:4"><h2>Actividades recientes</h2><table><% actividades.slice(0, 10).forEach(a => { %><tr><td><%= a.fecha %></td><td><%= a.nombre %></td><td><%= a.titulo %></td><td><%= a.duracion_min %> min</td></tr><% }) %></table></section>
+<section class="tarjeta" style="--i:5"><h2>Historial (disparadores)</h2><% if (!historial.length) { %><p class="vacio">Aún no hay cambios registrados.</p><% } else { %>
+<table><% historial.forEach(h => { %><tr><td><%= h.fecha_cambio %></td><td><%= h.nombre %></td><td><span class="etiqueta"><%= h.accion %></span></td><td><%= h.titulo %></td></tr><% }) %></table><% } %></section>
+<%- include('partials/pie') %>

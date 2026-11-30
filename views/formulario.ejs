@@ -1,0 +1,20 @@
+<%- include('partials/cabecera') %>
+<% const CATS = [['estudio','📚'],['trabajo','💼'],['deporte','🏃'],['hogar','🏠'],['ocio','🎮'],['otro','✨']]; %>
+<div class="titulo"><h1><%= a.id ? 'Editar actividad' : 'Nueva actividad' %></h1><a class="btn suave" href="/bandeja">← Volver</a></div>
+<div class="duo">
+<form method="post" action="<%= accion %>" class="tarjeta" id="reg" style="--i:0">
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<label>¿Qué hiciste?<input name="titulo" id="titulo" value="<%= a.titulo %>" maxlength="100" placeholder="Ej: Estudiar bases de datos" required autofocus></label>
+<label>Cuéntanos más (opcional)<textarea name="descripcion" id="desc" rows="2" maxlength="255"><%= a.descripcion || '' %></textarea><small id="cont">0/255</small></label>
+<div class="grupo"><span>Categoría</span><div class="chips"><% CATS.forEach(c => { %><label class="chip" data-c="<%= c[0] %>"><input type="radio" name="categoria" value="<%= c[0] %>" <%= a.categoria === c[0] ? 'checked' : '' %>><%= c[1] %> <%= c[0] %></label><% }) %></div></div>
+<div class="grupo"><span>Duración: <b id="dtxt"></b></span><input type="range" id="rango" min="5" max="240" step="5">
+<div class="chips rapidos"><% [15, 30, 45, 60, 90, 120].forEach(m => { %><button type="button" data-m="<%= m %>"><%= m %></button><% }) %></div>
+<input type="number" name="duracion_min" id="dur" min="1" value="<%= a.duracion_min %>" required></div>
+<div class="grupo"><span>Fecha</span><div class="chips rapidos"><button type="button" data-d="0">Hoy</button><button type="button" data-d="1">Ayer</button></div>
+<input type="date" name="fecha" id="fecha" value="<%= a.fecha %>" required></div>
+<button id="guardar">Guardar actividad</button></form>
+<div class="tarjeta vista" id="vista" data-hoy="<%= locals.hoyMin || 0 %>" style="--i:1"><small>Vista previa</small><div class="vp-ico" id="vp-ico">📚</div>
+<h3 id="vp-tit">Tu actividad</h3><p id="vp-desc" class="nota"></p><span class="etiqueta" id="vp-cat"></span>
+<div class="barra-meta"><i id="vp-barra"></i></div><small id="vp-meta"></small></div></div>
+<script src="/js/registro.js"></script>
+<%- include('partials/pie') %>

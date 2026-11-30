@@ -1,0 +1,14 @@
+<%- include('partials/cabecera') %>
+<div class="titulo"><h1><%= (h => h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches')(new Date().getHours()) %>, <%= usuario.nombre.split(' ')[0] %> 👋</h1><a class="btn" href="/actividades/nueva">+ Nueva actividad</a></div>
+<section class="tarjeta frase" style="--i:0">“<%= frase %>”</section>
+<div class="rejilla">
+<section class="tarjeta anillo" style="--i:0"><svg viewBox="0 0 120 120"><circle class="fondo" cx="60" cy="60" r="52"/><circle id="aro" cx="60" cy="60" r="52" data-hoy="<%= hoy %>" data-meta="120"/></svg>
+<div><span class="cuenta grande" data-n="<%= hoy %>">0</span><small>de 120 min hoy</small></div></section>
+<section class="tarjeta kpi" style="--i:1"><small>Racha</small><b><span class="cuenta" data-n="<%= racha %>">0</span> días</b></section>
+<section class="tarjeta kpi" style="--i:2"><small>Actividades</small><b class="cuenta" data-n="<%= actividades.length %>">0</b></section></div>
+<section class="tarjeta" style="--i:3"><h2>Últimas 4 semanas</h2><div class="mapa"><% mapa.forEach((d, j) => { %><i data-n="<%= d.n %>" title="<%= d.k %>: <%= d.m %> min" style="--j:<%= j %>"></i><% }) %></div></section>
+<% if (resumen.length) { %><section class="tarjeta" style="--i:4"><h2>Minutos por categoría</h2><canvas id="grafico" height="80"
+data-etiquetas='<%= JSON.stringify(resumen.map(r => r.categoria)) %>' data-valores='<%= JSON.stringify(resumen.map(r => Number(r.minutos))) %>'></canvas></section><% } %>
+<a class="btn" href="/actividades">Ver todas mis actividades →</a>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script><script src="/js/grafico.js"></script>
+<%- include('partials/pie') %>

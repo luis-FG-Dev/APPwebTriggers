@@ -1,0 +1,10 @@
+<%- include('partials/cabecera') %>
+<section class="tarjeta estrecha" style="--i:0"><div class="marca grande"><span class="gema"></span>Agenda</div><h1>Crear cuenta</h1>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<form method="post" action="/registro">
+<label>Nombre<input name="nombre" required></label>
+<label>Correo<input type="email" name="correo" required></label>
+<label>Clave<input type="password" name="clave" minlength="6" required></label>
+<button>Registrarme</button></form>
+<p class="nota"><a href="/login">Volver</a></p></section>
+<%- include('partials/pie') %>

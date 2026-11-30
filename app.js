@@ -1,0 +1,10 @@
+const express = require('express'), session = require('express-session'), path = require('path');
+const app = express();
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+app.use(express.urlencoded({ extended: false }));
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(session({ secret: 'agenda-secreto', resave: false, saveUninitialized: false }));
+app.use((req, res, next) => { res.locals.usuario = req.session.usuario || null; next(); });
+app.use('/', require('./routes/index'));
+app.listen(3000, () => console.log('Agenda lista en http://localhost:3000'));

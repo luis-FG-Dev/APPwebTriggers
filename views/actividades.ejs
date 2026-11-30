@@ -1,0 +1,11 @@
+<%- include('partials/cabecera') %>
+<div class="titulo"><h1>Mis actividades</h1><a class="btn" href="/actividades/nueva">+ Nueva</a></div>
+<section class="tarjeta" style="--i:0"><div id="filtros" class="filtros"><input id="q" placeholder="🔍 Buscar…">
+<select id="cat"><option value="">Todas</option><% cats.forEach(c => { %><option><%= c %></option><% }) %></select>
+<input id="desde" type="date" title="Desde"><input id="hasta" type="date" title="Hasta"></div>
+<small id="cuantas"><%= actividades.length %> actividades</small>
+<% if (!actividades.length) { %><p class="vacio">✨ Aún no hay nada. Registra tu primera actividad.</p><% } else { %>
+<table><% actividades.forEach(a => { %><tr data-t="<%= (a.titulo + ' ' + (a.descripcion || '')).toLowerCase() %>" data-c="<%= a.categoria %>" data-f="<%= a.fecha %>">
+<td><%= a.fecha %></td><td><b><%= a.titulo %></b><br><small><%= a.descripcion || '' %></small></td><td><span class="etiqueta" data-c="<%= a.categoria %>"><%= a.categoria %></span></td><td><%= a.duracion_min %> min</td>
+<td class="acciones"><a href="/actividades/<%= a.id %>/editar">Editar</a><form method="post" action="/actividades/<%= a.id %>/eliminar" data-borrar><button class="link">Borrar</button></form></td></tr><% }) %></table><% } %></section>
+<%- include('partials/pie') %>
