@@ -1,16 +1,121 @@
 const r = require('express').Router();
+
 const { requiereLogin, requiereAdmin } = require('../middleware/auth');
-const auth = require('../controllers/authController'), act = require('../controllers/actividadController');
-const adm = require('../controllers/adminController'), inf = require('../controllers/informeController');
-r.get('/', (q, s) => s.redirect(q.session.usuario ? '/bandeja' : '/login'));
-r.get('/login', auth.verLogin); r.post('/login', auth.login);
-r.get('/registro', auth.verRegistro); r.post('/registro', auth.registro);
+const asyncHandler = require('../middleware/asyncHandler');
+
+const auth = require('../controllers/authController');
+const act = require('../controllers/actividadController');
+const adm = require('../controllers/adminController');
+const inf = require('../controllers/informeController');
+
+// ==================================================
+// RUTAS PÚBLICAS
+// ==================================================
+
+r.get('/', (req, res) => {
+    res.redirect(req.session.usuario ? '/bandeja' : '/login');
+});
+
+// Autenticación
+r.get('/login', auth.verLogin);
+r.post('/login', asyncHandler(auth.login));
+
+r.get('/registro', auth.verRegistro);
+r.post('/registro', asyncHandler(auth.registro));
+
 r.get('/salir', auth.logout);
-r.get('/bandeja', requiereLogin, (q, s, n) => q.session.usuario.rol === 'admin' ? s.redirect('/admin') : n(), act.bandeja);
-r.get('/actividades/nueva', requiereLogin, act.nuevo); r.post('/actividades', requiereLogin, act.crear);
-r.get('/actividades/:id/editar', requiereLogin, act.editar); r.post('/actividades/:id/editar', requiereLogin, act.actualizar);
-r.post('/actividades/:id/eliminar', requiereLogin, act.eliminar);
-r.get('/actividades', requiereLogin, act.lista); r.get('/logros', requiereLogin, act.logros);
-r.get('/informe', requiereLogin, inf.descargar);
-r.get('/admin', requiereAdmin, adm.panel); r.post('/admin/usuarios/:id/eliminar', requiereAdmin, adm.eliminarUsuario);
+
+// ==================================================
+// RUTAS DE USUARIO
+// ==================================================
+
+// Bandeja principal
+r.get(
+    '/bandeja',
+    requiereLogin,
+    (req, res, next) => {
+        if (req.session.usuario.rol === 'admin') {
+            return res.redirect('/admin');
+        }
+        next();
+    },
+    asyncHandler(act.bandeja)
+);
+
+// Crear actividades
+r.get(
+    '/actividades/nueva',
+    requiereLogin,
+    asyncHandler(act.nuevo)
+);
+
+r.post(
+    '/actividades',
+    requiereLogin,
+    asyncHandler(act.crear)
+);
+
+// Editar actividades
+r.get(
+    '/actividades/:id/editar',
+    requiereLogin,
+    asyncHandler(act.editar)
+);
+
+r.post(
+    '/actividades/:id/editar',
+    requiereLogin,
+    asyncHandler(act.actualizar)
+);
+
+// Eliminar actividades
+r.post(
+    '/actividades/:id/eliminar',
+    requiereLogin,
+    asyncHandler(act.eliminar)
+);
+
+// Listado general
+r.get(
+    '/actividades',
+    requiereLogin,
+    asyncHandler(act.lista)
+);
+
+// Logros
+r.get(
+    '/logros',
+    requiereLogin,
+    asyncHandler(act.logros)
+);
+
+// ==================================================
+// INFORMES
+// ==================================================
+
+r.get(
+    '/informe',
+    requiereLogin,
+    asyncHandler(inf.descargar)
+);
+
+// ==================================================
+// ADMINISTRACIÓN
+// ==================================================
+
+r.get(
+    '/admin',
+    requiereAdmin,
+    asyncHandler(adm.panel)
+);
+
+r.post(
+    '/admin/usuarios/:id/eliminar',
+    requiereAdmin,
+    asyncHandler(adm.eliminarUsuario)
+);
+
+// ==================================================
+
 module.exports = r;
+
