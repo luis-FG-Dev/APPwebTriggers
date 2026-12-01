@@ -1,4 +1,4 @@
-USE agenda;
+USE agenda_db;
 DROP TABLE IF EXISTS usuario_logros;
 DROP TABLE IF EXISTS logros;
 CREATE TABLE logros(
