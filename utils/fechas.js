@@ -1,0 +1,19 @@
+// Fechas siempre en America/Bogota, sin depender de la zona del servidor.
+const TZ = 'America/Bogota';
+
+const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit'
+});
+
+// Date -> 'YYYY-MM-DD' (día de Bogotá)
+const fechaISO = (d = new Date()) => fmt.format(d);
+
+const hoy = () => fechaISO();
+
+// Suma días a un 'YYYY-MM-DD' sin pasar por zonas horarias (usa UTC puro)
+const sumarDias = (iso, n) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+};
+
+module.exports = { TZ, fechaISO, hoy, sumarDias };
