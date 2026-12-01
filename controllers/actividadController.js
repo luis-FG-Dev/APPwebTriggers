@@ -1,14 +1,16 @@
 const Act = require('../models/actividadModel');
-const { hoy, sumarDias } = require('../utils/fechas');
+const { hoy, sumarDias, sumarMinutos } = require('../utils/fechas');
 
 const FRASES = ['Pequeños pasos, grandes cambios.','La constancia vence al talento.','Hoy es un buen día para avanzar.','Lo que se mide, mejora.','No tienes que ser perfecto, solo constante.','Un día a la vez.','Tu yo del futuro te lo agradecerá.','Empieza donde estás, usa lo que tienes.'];
+const META_DIARIA = 120; // minutos
+const COLORES = { estudio: '#6366f1', trabajo: '#0ea5e9', deporte: '#22c55e', hogar: '#f59e0b', ocio: '#ec4899', otro: '#94a3b8' };
 
 const vacia = () => ({ titulo: '', descripcion: '', categoria: 'estudio', fecha: hoy(), hora_inicio: '', duracion_min: 30, prioridad: 'media' });
 
+const quiereJson = req => req.xhr || (req.headers.accept || '').includes('application/json');
+
 // Minutos COMPLETADOS hoy (lo planeado no cuenta para la meta)
-const minHoy = async (uid) => (await Act.listar(uid))
-  .filter(x => x.fecha === hoy() && x.estado === 'completada')
-  .reduce((s, x) => s + x.duracion_min, 0);
+const minHoy = async (uid) => (await Act.minutosPorDia(uid))[hoy()] || 0;
 
 // Solo mostramos mensajes de nuestros triggers (SQLSTATE 45000); el resto es genérico
 const mensajeError = (e) => {
@@ -17,13 +19,16 @@ const mensajeError = (e) => {
   return 'Datos no válidos';
 };
 
+// ---------- Bandeja: agenda (pendiente) vs. historial (completado) ----------
 exports.bandeja = async (req, res) => {
-  const uid = req.session.usuario.id, resumen = await Act.resumen(uid);
-  // PUENTE (Fase 3 lo reemplaza por bandeja pendiente + historial):
-  // mapa, racha y contadores usan solo lo completado
-  const actividades = (await Act.listar(uid)).filter(a => a.estado === 'completada');
-  const por = {}; actividades.forEach(a => por[a.fecha] = (por[a.fecha] || 0) + a.duracion_min);
-  const hoyISO = hoy(), mapa = [];
+  const uid = req.session.usuario.id, hoyISO = hoy();
+  const [pend, recientes, por, resumen, totalCompletadas] = await Promise.all([
+    Act.pendientes(uid), Act.completadasRecientes(uid, 8), Act.minutosPorDia(uid),
+    Act.resumen(uid), Act.totalCompletadas(uid)
+  ]);
+
+  // Mapa de 28 días y racha: SOLO con lo completado
+  const mapa = [];
   for (let i = 27; i >= 0; i--) {
     const k = sumarDias(hoyISO, -i), m = por[k] || 0;
     mapa.push({ k, m, n: m === 0 ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 120 ? 3 : 4 });
@@ -32,9 +37,73 @@ exports.bandeja = async (req, res) => {
   for (let i = por[hoyISO] ? 0 : 1; ; i++) {
     if (por[sumarDias(hoyISO, -i)]) racha++; else break;
   }
-  res.render('bandeja', { actividades, resumen, mapa, racha, hoy: por[hoyISO] || 0, frase: FRASES[Math.floor(Date.now() / 864e5) % FRASES.length] });
+
+  const grupos = {
+    atrasadas: pend.filter(a => a.fecha < hoyISO),
+    hoy: pend.filter(a => a.fecha === hoyISO),
+    proximas: pend.filter(a => a.fecha > hoyISO)
+  };
+  const minPendientesHoy = grupos.hoy.reduce((s, a) => s + a.duracion_min, 0);
+
+  res.render('bandeja', {
+    grupos, recientes, resumen, mapa, racha, totalCompletadas, minPendientesHoy, hoyISO,
+    hoy: por[hoyISO] || 0, meta: META_DIARIA,
+    frase: FRASES[Math.floor(Date.now() / 864e5) % FRASES.length]
+  });
 };
 
+// ---------- Completar con un clic ----------
+exports.completar = async (req, res) => {
+  const uid = req.session.usuario.id, id = Number(req.params.id), json = quiereJson(req);
+  const fallo = (codigo, msg) => json
+    ? res.status(codigo).json({ ok: false, error: msg })
+    : res.redirect('/bandeja?ok=' + encodeURIComponent(msg));
+
+  if (!Number.isInteger(id)) return fallo(400, 'Actividad no válida');
+
+  const antes = new Set((await Act.logros(uid)).filter(l => l.fecha).map(l => l.id));
+  if (!(await Act.completar(id, uid))) return fallo(404, 'La actividad no existe o ya estaba completada');
+
+  // El trigger ya evaluó los logros; aquí solo vemos cuáles son nuevos
+  const nuevos = (await Act.logros(uid)).filter(l => l.fecha && !antes.has(l.id));
+  const minutosHoy = await minHoy(uid);
+
+  if (json) return res.json({
+    ok: true, minutosHoy, meta: META_DIARIA,
+    logros: nuevos.map(l => ({ nombre: l.nombre, icono: l.icono }))
+  });
+  res.redirect('/bandeja?ok=' + encodeURIComponent(
+    nuevos.length ? `🏆 ¡Logro desbloqueado: ${nuevos[0].nombre}!` : 'Actividad completada ✓'));
+};
+
+// ---------- API para el calendario ----------
+// GET /api/actividades?start=YYYY-MM-DD&end=YYYY-MM-DD  (FullCalendar envía ISO con hora: se toma la fecha)
+exports.apiActividades = async (req, res) => {
+  const ISO = /^\d{4}-\d{2}-\d{2}$/;
+  const start = String(req.query.start || '').slice(0, 10), end = String(req.query.end || '').slice(0, 10);
+  if (!ISO.test(start) || !ISO.test(end))
+    return res.status(400).json({ error: 'Parámetros start y end obligatorios (YYYY-MM-DD)' });
+
+  const filas = await Act.rango(req.session.usuario.id, start, end);
+  res.json(filas.map(a => {
+    const conHora = !!a.hora_inicio, color = COLORES[a.categoria] || COLORES.otro;
+    return {
+      id: String(a.id),
+      title: a.titulo,
+      start: conHora ? `${a.fecha}T${a.hora_inicio}:00` : a.fecha,
+      end: conHora ? sumarMinutos(a.fecha, a.hora_inicio, a.duracion_min) : undefined,
+      allDay: !conHora,
+      backgroundColor: color, borderColor: color,
+      classNames: [`estado-${a.estado}`, `prioridad-${a.prioridad}`],
+      extendedProps: {
+        estado: a.estado, prioridad: a.prioridad, categoria: a.categoria,
+        duracion_min: a.duracion_min, descripcion: a.descripcion || ''
+      }
+    };
+  }));
+};
+
+// ---------- CRUD existente ----------
 exports.nuevo = async (req, res) => res.render('formulario', { a: vacia(), error: null, accion: '/actividades', hoyMin: await minHoy(req.session.usuario.id) });
 
 exports.crear = async (req, res) => {
@@ -45,7 +114,6 @@ exports.crear = async (req, res) => {
     const n1 = (await Act.logros(uid)).filter(l => l.fecha).length;
     res.redirect('/bandeja?ok=' + encodeURIComponent(n1 > n0 ? '🏆 ¡Logro desbloqueado!' : 'Actividad guardada'));
   } catch (e) {
-    // FIX: la vista formulario.ejs necesita hoyMin también al fallar
     res.render('formulario', { a: req.body, error: mensajeError(e), accion: '/actividades', hoyMin: await minHoy(uid) });
   }
 };
@@ -63,7 +131,6 @@ exports.actualizar = async (req, res) => {
     await Act.actualizar(req.params.id, uid, req.body);
     res.redirect('/bandeja?ok=Cambios guardados');
   } catch (e) {
-    // FIX: igual que en crear, se pasa hoyMin (sin contar esta actividad)
     const a = await Act.obtener(req.params.id, uid);
     const yaCuenta = a && a.fecha === hoy() && a.estado === 'completada' ? a.duracion_min : 0;
     res.render('formulario', { a: { ...req.body, id: req.params.id }, error: mensajeError(e), accion: `/actividades/${req.params.id}/editar`, hoyMin: (await minHoy(uid)) - yaCuenta });

@@ -1,6 +1,6 @@
 const r = require('express').Router();
 
-const { requiereLogin, requiereAdmin } = require('../middleware/auth');
+const { requiereLogin, requiereAdmin, requiereLoginApi } = require('../middleware/auth');
 const asyncHandler = require('../middleware/asyncHandler');
 
 const auth = require('../controllers/authController');
@@ -43,79 +43,42 @@ r.get(
 );
 
 // Crear actividades
-r.get(
-    '/actividades/nueva',
-    requiereLogin,
-    asyncHandler(act.nuevo)
-);
-
-r.post(
-    '/actividades',
-    requiereLogin,
-    asyncHandler(act.crear)
-);
+r.get('/actividades/nueva', requiereLogin, asyncHandler(act.nuevo));
+r.post('/actividades', requiereLogin, asyncHandler(act.crear));
 
 // Editar actividades
-r.get(
-    '/actividades/:id/editar',
-    requiereLogin,
-    asyncHandler(act.editar)
-);
+r.get('/actividades/:id/editar', requiereLogin, asyncHandler(act.editar));
+r.post('/actividades/:id/editar', requiereLogin, asyncHandler(act.actualizar));
 
-r.post(
-    '/actividades/:id/editar',
-    requiereLogin,
-    asyncHandler(act.actualizar)
-);
+// Completar con un clic (acepta formulario normal o fetch con Accept: application/json)
+r.post('/actividades/:id/completar', requiereLogin, asyncHandler(act.completar));
 
 // Eliminar actividades
-r.post(
-    '/actividades/:id/eliminar',
-    requiereLogin,
-    asyncHandler(act.eliminar)
-);
+r.post('/actividades/:id/eliminar', requiereLogin, asyncHandler(act.eliminar));
 
 // Listado general
-r.get(
-    '/actividades',
-    requiereLogin,
-    asyncHandler(act.lista)
-);
+r.get('/actividades', requiereLogin, asyncHandler(act.lista));
 
 // Logros
-r.get(
-    '/logros',
-    requiereLogin,
-    asyncHandler(act.logros)
-);
+r.get('/logros', requiereLogin, asyncHandler(act.logros));
+
+// ==================================================
+// API JSON (calendario)
+// ==================================================
+
+r.get('/api/actividades', requiereLoginApi, asyncHandler(act.apiActividades));
 
 // ==================================================
 // INFORMES
 // ==================================================
 
-r.get(
-    '/informe',
-    requiereLogin,
-    asyncHandler(inf.descargar)
-);
+r.get('/informe', requiereLogin, asyncHandler(inf.descargar));
 
 // ==================================================
 // ADMINISTRACIÓN
 // ==================================================
 
-r.get(
-    '/admin',
-    requiereAdmin,
-    asyncHandler(adm.panel)
-);
-
-r.post(
-    '/admin/usuarios/:id/eliminar',
-    requiereAdmin,
-    asyncHandler(adm.eliminarUsuario)
-);
-
-// ==================================================
+r.get('/admin', requiereAdmin, asyncHandler(adm.panel));
+r.post('/admin/usuarios/:id/eliminar', requiereAdmin, asyncHandler(adm.eliminarUsuario));
 
 module.exports = r;
-

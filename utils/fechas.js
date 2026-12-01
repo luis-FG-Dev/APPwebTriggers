@@ -16,4 +16,11 @@ const sumarDias = (iso, n) => {
     return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 };
 
-module.exports = { TZ, fechaISO, hoy, sumarDias };
+// 'YYYY-MM-DD' + 'HH:MM' + minutos -> 'YYYY-MM-DDTHH:MM:SS' (para el fin de un evento)
+const sumarMinutos = (fecha, hora, min) => {
+    const [y, m, d] = fecha.split('-').map(Number);
+    const [h, mi] = hora.split(':').map(Number);
+    return new Date(Date.UTC(y, m - 1, d, h, mi + min)).toISOString().slice(0, 19);
+};
+
+module.exports = { TZ, fechaISO, hoy, sumarDias, sumarMinutos };
