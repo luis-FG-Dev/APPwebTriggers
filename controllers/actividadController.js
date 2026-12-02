@@ -25,6 +25,13 @@ const quiereJson = req => req.xhr || (req.headers.accept || '').includes('applic
 // Minutos COMPLETADOS hoy (lo planeado no cuenta para la meta)
 const minHoy = async (uid) => (await Act.minutosPorDia(uid))[hoy()] || 0;
 
+// Minutos completados en los últimos 7 días y variación vs los 7 anteriores
+const resumenSemana = (por, hoyISO) => {
+  const suma = (a, b) => { let t = 0; for (let i = a; i <= b; i++) t += por[sumarDias(hoyISO, -i)] || 0; return t; };
+  const semana = suma(0, 6), anterior = suma(7, 13);
+  return { semana, tendencia: anterior ? Math.round((semana - anterior) / anterior * 100) : null };
+};
+
 // Solo mostramos mensajes de nuestros triggers (SQLSTATE 45000); el resto es genérico
 const mensajeError = (e) => {
   if (e.sqlState === '45000') return e.sqlMessage;
@@ -57,6 +64,7 @@ exports.bandeja = async (req, res) => {
 
   res.render('bandeja', {
     grupos, recientes, resumen, mapa, racha, totalCompletadas, minPendientesHoy, hoyISO,
+    ...resumenSemana(por, hoyISO),
     hoy: por[hoyISO] || 0, meta: META_DIARIA,
     frase: FRASES[Math.floor(Date.now() / 864e5) % FRASES.length]
   });
@@ -82,6 +90,7 @@ exports.completar = async (req, res) => {
     ok: true, meta: META_DIARIA,
     minutosHoy: por[hoyISO] || 0,
     racha: rachaDe(por, hoyISO),
+    ...resumenSemana(por, hoyISO),
     totalCompletadas: await Act.totalCompletadas(uid),
     logros: nuevos.map(l => ({ nombre: l.nombre, icono: l.icono }))
   });

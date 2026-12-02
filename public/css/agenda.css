@@ -1,3 +1,5 @@
+/* ===== Agenda: estilos de la Fase 4 (se carga después de estilo.css) ===== */
+
 [hidden]{display:none!important}   /* estilo.css da display a button/p y anulaba el atributo hidden */
 
 /* botón ✓ compacto (estilo.css fuerza width:100% a los botones dentro de form) */
@@ -46,3 +48,29 @@
 .fc-event.prioridad-alta{box-shadow:inset 4px 0 0 #f0616d}
 .leyenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:.8rem;color:var(--suave)}
 .leyenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--cc)}
+
+/* ===== Pantalla completa y dashboard ===== */
+.app main{max-width:none;padding:28px clamp(16px,3vw,44px)}      /* antes: 980px */
+.pagina-estrecha{max-width:1100px}                                  /* formularios: no se estiran */
+.titulo{gap:16px;flex-wrap:wrap}.subtitulo{margin:6px 0 0;color:var(--suave);font-size:.9rem}
+
+.dash-kpis{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:16px;margin-bottom:16px}
+.dash-kpis .tarjeta{margin:0}
+.dash-kpis .kpi small:last-child{font-size:.75rem}
+.dash{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+.dash .col{display:grid;gap:16px;min-width:0}
+.dash .col .tarjeta{margin:0}
+.dash .col>.btn{justify-self:start}
+.col-hora{white-space:nowrap}
+
+/* mapa de calor alineado por día de la semana */
+.mapa.semanas{grid-template-columns:repeat(7,1fr);gap:6px;max-width:380px;margin:0 auto}
+.mapa.semanas i{aspect-ratio:1.25}
+.dia-sem{text-align:center;font-size:.7rem;font-weight:500;color:var(--suave)}
+.mapa i.hoy{outline:2px solid var(--acento);outline-offset:2px}
+
+/* filtros en una sola fila cuando hay espacio */
+@media(min-width:1100px){.filtros{grid-template-columns:2fr repeat(5,1fr)}.filtros #q{grid-column:auto}}
+
+@media(max-width:1250px){.dash{grid-template-columns:1fr}.dash-kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.dash-kpis{grid-template-columns:1fr}}

@@ -4,7 +4,7 @@
    const ESTADOS = [['pendiente','⏳ Pendiente'],['completada','✅ Completada']].concat(a.id ? [['cancelada','🚫 Cancelada']] : []);
    const estadoActual = a.estado || 'pendiente', prioActual = a.prioridad || 'media'; %>
 <div class="titulo"><h1><%= a.id ? 'Editar actividad' : 'Nueva actividad' %></h1><a class="btn suave" href="/bandeja">← Volver</a></div>
-<div class="duo">
+<div class="duo pagina-estrecha">
 <form method="post" action="<%= accion %>" class="tarjeta" id="reg" style="--i:0">
 <% if (error) { %><p class="error"><%= error %></p><% } %>
 <label>Título<input name="titulo" id="titulo" value="<%= a.titulo %>" maxlength="100" placeholder="Ej: Estudiar bases de datos" required autofocus></label>

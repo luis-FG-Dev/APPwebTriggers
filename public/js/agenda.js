@@ -23,6 +23,16 @@
     $('#enf-sub').firstChild.textContent = d.minutosHoy >= d.meta ? '¡Meta cumplida! 🎉' : `Te faltan ${d.meta - d.minutosHoy} min para la meta`;
     $('#por-hacer').textContent = porHacer ? ` · ${porHacer} min por hacer hoy` : '';
 
+    // Últimos 7 días y resumen del día
+    $('#kpi-semana').textContent = d.semana;
+    $('#kpi-tend').textContent = d.tendencia === null ? 'Sin semana previa para comparar'
+      : (d.tendencia >= 0 ? '▲ ' : '▼ ') + Math.abs(d.tendencia) + '% vs semana anterior';
+    const filas = [...document.querySelectorAll('tr[data-g]')].filter(r => r !== filaCompletada);
+    const n = g => filas.filter(r => r.dataset.g === g).length;
+    const plural = (k, uno, varios) => `${k} ${k === 1 ? uno : varios}`;
+    $('#resumen-dia').textContent = `${plural(n('hoy'), 'pendiente', 'pendientes')} hoy`
+      + (n('atrasadas') ? ` · ${plural(n('atrasadas'), 'atrasada', 'atrasadas')}` : '');
+
     const celdas = document.querySelectorAll('.mapa i');             // la última es hoy
     const hoy = celdas[celdas.length - 1];
     if (hoy) { hoy.dataset.n = nivel(d.minutosHoy); hoy.title = hoy.title.split(':')[0] + `: ${d.minutosHoy} min`; }
