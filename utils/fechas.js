@@ -23,4 +23,11 @@ const sumarMinutos = (fecha, hora, min) => {
     return new Date(Date.UTC(y, m - 1, d, h, mi + min)).toISOString().slice(0, 19);
 };
 
-module.exports = { TZ, fechaISO, hoy, sumarDias, sumarMinutos };
+// 'YYYY-MM-DD' real (rechaza 2026-02-31)
+const fechaValida = (f) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f || '')) return false;
+    const d = new Date(f + 'T00:00:00Z');
+    return !isNaN(d) && d.toISOString().slice(0, 10) === f;
+};
+
+module.exports = { TZ, fechaISO, hoy, sumarDias, sumarMinutos, fechaValida };

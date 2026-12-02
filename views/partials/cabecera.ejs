@@ -1,10 +1,10 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agenda</title><link rel="stylesheet" href="/css/estilo.css">
+<title>Agenda</title><link rel="stylesheet" href="/css/estilo.css"><link rel="stylesheet" href="/css/agenda.css">
 <script>document.documentElement.dataset.tema=localStorage.getItem('tema')||'dark'</script></head><body>
 <% if (usuario) { %><div class="app"><aside>
 <div class="marca"><span class="gema"></span>Agenda</div>
 <div class="perfil"><div class="avatar"><%= usuario.nombre[0].toUpperCase() %></div><b><%= usuario.nombre %></b><small><%= usuario.rol %></small></div>
 <nav><% if (usuario.rol === 'admin') { %><a href="/admin">Panel general</a><% } else { %>
-<a href="/bandeja">Inicio</a><a href="/actividades">Mis actividades</a><a href="/logros">Logros</a><a href="/actividades/nueva">Nueva actividad</a><a href="/informe">Informe PDF</a><% } %></nav>
-<div class="lat-pie"><button id="tema" class="suave">Cambiar tema</button><a href="/salir">Salir</a></div></aside><main>
+<a href="/bandeja">Inicio</a><a href="/calendario">Calendario</a><a href="/actividades">Mis actividades</a><a href="/logros">Logros</a><a href="/actividades/nueva">Nueva actividad</a><a href="/informe">Informe PDF</a><% } %></nav>
+<div class="lat-pie"><button id="avisos" class="suave" hidden>🔔 Activar avisos</button><button id="tema" class="suave">Cambiar tema</button><a href="/salir">Salir</a></div></aside><main>
 <% } else { %><main class="centro"><% } %>

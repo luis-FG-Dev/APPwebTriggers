@@ -1,4 +1,4 @@
-/* ===== Agenda: estilos de la Fase 4 (se carga después de estilo.css) ===== */
+[hidden]{display:none!important}   /* estilo.css da display a button/p y anulaba el atributo hidden */
 
 /* botón ✓ compacto (estilo.css fuerza width:100% a los botones dentro de form) */
 .hecho{width:auto!important;padding:6px 12px;line-height:1;background:linear-gradient(135deg,#22c55e,#4ade80)}

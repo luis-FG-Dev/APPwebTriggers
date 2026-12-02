@@ -14,6 +14,19 @@ exports.obtener = async (id, uid) => (await db.query(`SELECT ${F} FROM actividad
 exports.crear = (uid, a) => db.query('CALL sp_registrar_actividad(?,?,?,?,?,?,?,?,?)',
   [uid, a.titulo, a.descripcion, a.categoria, a.fecha, val(a.hora_inicio), a.duracion_min, val(a.estado), val(a.prioridad)]);
 
+// Actividades recurrentes: todas las repeticiones en una transacción (o se crean todas o ninguna)
+exports.crearSerie = async (uid, a, fechas) => {
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+    for (const f of fechas) {
+      await conn.query('CALL sp_registrar_actividad(?,?,?,?,?,?,?,?,?)',
+        [uid, a.titulo, a.descripcion, a.categoria, f, val(a.hora_inicio), a.duracion_min, 'pendiente', val(a.prioridad)]);
+    }
+    await conn.commit();
+  } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
+};
+
 // Los campos nuevos solo se tocan si el formulario los envía
 exports.actualizar = (id, uid, a) => db.query(
   `UPDATE actividades SET titulo=?,descripcion=?,categoria=?,fecha=?,duracion_min=?,
@@ -55,10 +68,20 @@ exports.completar = async (id, uid) => (await db.query(
   "UPDATE actividades SET estado='completada' WHERE id=? AND usuario_id=? AND estado='pendiente'",
   [id, uid]))[0].affectedRows;
 
+// Reprogramar (drag & drop del calendario): solo actividades pendientes
+exports.mover = async (id, uid, fecha, hora) => (await db.query(
+  "UPDATE actividades SET fecha=?, hora_inicio=? WHERE id=? AND usuario_id=? AND estado='pendiente'",
+  [fecha, hora, id, uid]))[0].affectedRows;
+
 // Calendario: [desde, hasta) sin canceladas
 exports.rango = async (uid, desde, hasta) => (await db.query(
   `SELECT ${F} FROM actividades WHERE usuario_id=? AND estado<>'cancelada'
    AND fecha >= ? AND fecha < ? ORDER BY fecha, hora_inicio`, [uid, desde, hasta]))[0];
+
+// Informe PDF: todas las actividades del periodo (el controlador filtra por estado para la tabla)
+exports.enRango = async (uid, desde, hasta) => (await db.query(
+  `SELECT ${F} FROM actividades WHERE usuario_id=? AND fecha BETWEEN ? AND ?
+   ORDER BY fecha, hora_inicio IS NULL, hora_inicio, id LIMIT 5000`, [uid, desde, hasta]))[0];
 
 // ---------- resumen / admin / logros ----------
 exports.resumen = async (uid) => (await db.query('CALL sp_resumen_usuario(?)', [uid]))[0][0];

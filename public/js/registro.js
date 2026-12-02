@@ -1,3 +1,4 @@
+// Formulario de actividad. Va dentro de una función para no chocar con las variables globales de vida.js ($)
 (() => {
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const E = { estudio: '📚', trabajo: '💼', deporte: '🏃', hogar: '🏠', ocio: '🎮', otro: '✨' };
@@ -11,10 +12,14 @@ const estado = () => ($('input[name=estado]:checked') || {}).value;
 function act() {
   const m = +dur.value || 0, c = $('input[name=categoria]:checked').value;
   const esHoy = f.value === dia(0), futuro = f.value > dia(0);
+  const rep = $('#repetir') ? $('#repetir').value : '';
 
-  // Una actividad futura solo puede estar pendiente
+  // Futuras y recurrentes solo pueden estar pendientes
+  const bloquea = futuro || !!rep;
   const compl = $('input[name=estado][value=completada]');
-  if (compl) { compl.disabled = futuro; if (futuro && compl.checked) $('input[name=estado][value=pendiente]').checked = true; }
+  if (compl) { compl.disabled = bloquea; if (bloquea && compl.checked) $('input[name=estado][value=pendiente]').checked = true; }
+  if ($('#rep-nota')) $('#rep-nota').textContent = rep === 'diaria' ? 'Se crearán 7 actividades pendientes, una por día.'
+    : rep === 'semanal' ? 'Se crearán 4 actividades pendientes, una por semana (mismo día).' : '';
 
   const hecha = estado() === 'completada', tot = meta + (hecha && esHoy ? m : 0);
   r.value = Math.min(m, 240); $('#dtxt').textContent = m + ' min';

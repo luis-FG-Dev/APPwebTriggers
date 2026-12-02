@@ -1,0 +1,25 @@
+<%- include('partials/cabecera') %>
+<div class="titulo"><h1>Informe PDF</h1><a class="btn suave" href="/bandeja">← Volver</a></div>
+<form method="get" action="/informe/pdf" class="tarjeta" style="--i:0;max-width:560px">
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+<div class="grupo"><span>Periodo rápido</span><div class="chips rapidos">
+<button type="button" data-rango="7">Últimos 7 días</button><button type="button" data-rango="30">Últimos 30 días</button><button type="button" data-rango="mes">Este mes</button></div></div>
+<label>Desde<input type="date" name="desde" id="desde" value="<%= f.desde %>" required></label>
+<label>Hasta<input type="date" name="hasta" id="hasta" value="<%= f.hasta %>" required></label>
+<label>Estado<select name="estado">
+<% [['todos','Todos'],['completada','Completadas'],['pendiente','Pendientes'],['cancelada','Canceladas']].forEach(e => { %>
+<option value="<%= e[0] %>" <%= f.estado === e[0] ? 'selected' : '' %>><%= e[1] %></option><% }) %></select></label>
+<small>El resumen ejecutivo siempre cubre todo el periodo; el filtro de estado afecta solo a la tabla de detalle.</small><br><br>
+<button>Descargar PDF</button></form>
+<script>
+(() => {
+  const hoy = '<%= hoyISO %>', $ = id => document.getElementById(id);
+  const restar = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d - n)).toISOString().slice(0, 10); };
+  document.querySelectorAll('[data-rango]').forEach(b => b.onclick = () => {
+    const r = b.dataset.rango;
+    $('hasta').value = hoy;
+    $('desde').value = r === 'mes' ? hoy.slice(0, 8) + '01' : restar(hoy, +r - 1);
+  });
+})();
+</script>
+<%- include('partials/pie') %>

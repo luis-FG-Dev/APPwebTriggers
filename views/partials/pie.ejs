@@ -1,1 +1,1 @@
-</main><% if (usuario) { %></div><% } %><div id="toast"></div><script src="/js/vida.js"></script></body></html>
+</main><% if (usuario) { %></div><% } %><div id="toast"></div><script src="/js/vida.js"></script><% if (usuario && usuario.rol !== 'admin') { %><script src="/js/recordatorios.js"></script><% } %></body></html>

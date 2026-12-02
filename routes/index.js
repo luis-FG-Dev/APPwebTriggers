@@ -63,16 +63,19 @@ r.get('/actividades', requiereLogin, asyncHandler(act.lista));
 r.get('/logros', requiereLogin, asyncHandler(act.logros));
 
 // ==================================================
-// API JSON (calendario)
+// CALENDARIO + API JSON
 // ==================================================
 
+r.get('/calendario', requiereLogin, asyncHandler(act.calendario));
 r.get('/api/actividades', requiereLoginApi, asyncHandler(act.apiActividades));
+r.patch('/api/actividades/:id/mover', requiereLoginApi, asyncHandler(act.moverActividad));
 
 // ==================================================
 // INFORMES
 // ==================================================
 
-r.get('/informe', requiereLogin, asyncHandler(inf.descargar));
+r.get('/informe', requiereLogin, inf.vista);
+r.get('/informe/pdf', requiereLogin, asyncHandler(inf.descargar));
 
 // ==================================================
 // ADMINISTRACIÓN

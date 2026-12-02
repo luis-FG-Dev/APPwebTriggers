@@ -1,11 +1,24 @@
 const Act = require('../models/actividadModel');
-const { hoy, sumarDias, sumarMinutos } = require('../utils/fechas');
+const { hoy, sumarDias, sumarMinutos, fechaValida } = require('../utils/fechas');
 
 const FRASES = ['Pequeños pasos, grandes cambios.','La constancia vence al talento.','Hoy es un buen día para avanzar.','Lo que se mide, mejora.','No tienes que ser perfecto, solo constante.','Un día a la vez.','Tu yo del futuro te lo agradecerá.','Empieza donde estás, usa lo que tienes.'];
 const META_DIARIA = 120; // minutos
 const COLORES = { estudio: '#6366f1', trabajo: '#0ea5e9', deporte: '#22c55e', hogar: '#f59e0b', ocio: '#ec4899', otro: '#94a3b8' };
 
-const vacia = () => ({ titulo: '', descripcion: '', categoria: 'estudio', fecha: hoy(), hora_inicio: '', duracion_min: 30, prioridad: 'media' });
+const vacia = () => ({ titulo: '', descripcion: '', categoria: 'estudio', fecha: hoy(), hora_inicio: '', duracion_min: 30, estado: 'pendiente', prioridad: 'media' });
+
+const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+// Opciones del selector "Repetir" del formulario
+const REPETICIONES = { diaria: { n: 7, paso: 1 }, semanal: { n: 4, paso: 7 } };
+
+// Racha: días seguidos con minutos COMPLETADOS (si hoy aún no hay, cuenta desde ayer)
+const rachaDe = (por, hoyISO) => {
+  let racha = 0;
+  for (let i = por[hoyISO] ? 0 : 1; ; i++) {
+    if (por[sumarDias(hoyISO, -i)]) racha++; else break;
+  }
+  return racha;
+};
 
 const quiereJson = req => req.xhr || (req.headers.accept || '').includes('application/json');
 
@@ -33,10 +46,7 @@ exports.bandeja = async (req, res) => {
     const k = sumarDias(hoyISO, -i), m = por[k] || 0;
     mapa.push({ k, m, n: m === 0 ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 120 ? 3 : 4 });
   }
-  let racha = 0;
-  for (let i = por[hoyISO] ? 0 : 1; ; i++) {
-    if (por[sumarDias(hoyISO, -i)]) racha++; else break;
-  }
+  const racha = rachaDe(por, hoyISO);
 
   const grupos = {
     atrasadas: pend.filter(a => a.fecha < hoyISO),
@@ -66,10 +76,13 @@ exports.completar = async (req, res) => {
 
   // El trigger ya evaluó los logros; aquí solo vemos cuáles son nuevos
   const nuevos = (await Act.logros(uid)).filter(l => l.fecha && !antes.has(l.id));
-  const minutosHoy = await minHoy(uid);
+  const por = await Act.minutosPorDia(uid), hoyISO = hoy();
 
   if (json) return res.json({
-    ok: true, minutosHoy, meta: META_DIARIA,
+    ok: true, meta: META_DIARIA,
+    minutosHoy: por[hoyISO] || 0,
+    racha: rachaDe(por, hoyISO),
+    totalCompletadas: await Act.totalCompletadas(uid),
     logros: nuevos.map(l => ({ nombre: l.nombre, icono: l.icono }))
   });
   res.redirect('/bandeja?ok=' + encodeURIComponent(
@@ -79,9 +92,8 @@ exports.completar = async (req, res) => {
 // ---------- API para el calendario ----------
 // GET /api/actividades?start=YYYY-MM-DD&end=YYYY-MM-DD  (FullCalendar envía ISO con hora: se toma la fecha)
 exports.apiActividades = async (req, res) => {
-  const ISO = /^\d{4}-\d{2}-\d{2}$/;
   const start = String(req.query.start || '').slice(0, 10), end = String(req.query.end || '').slice(0, 10);
-  if (!ISO.test(start) || !ISO.test(end))
+  if (!fechaValida(start) || !fechaValida(end))
     return res.status(400).json({ error: 'Parámetros start y end obligatorios (YYYY-MM-DD)' });
 
   const filas = await Act.rango(req.session.usuario.id, start, end);
@@ -93,6 +105,7 @@ exports.apiActividades = async (req, res) => {
       start: conHora ? `${a.fecha}T${a.hora_inicio}:00` : a.fecha,
       end: conHora ? sumarMinutos(a.fecha, a.hora_inicio, a.duracion_min) : undefined,
       allDay: !conHora,
+      editable: a.estado === 'pendiente',   // solo lo pendiente se puede arrastrar
       backgroundColor: color, borderColor: color,
       classNames: [`estado-${a.estado}`, `prioridad-${a.prioridad}`],
       extendedProps: {
@@ -103,16 +116,44 @@ exports.apiActividades = async (req, res) => {
   }));
 };
 
+// PATCH /api/actividades/:id/mover  { fecha:'YYYY-MM-DD', hora_inicio:'HH:MM' | null }
+exports.moverActividad = async (req, res) => {
+  const id = Number(req.params.id), { fecha, hora_inicio } = req.body || {};
+  const hora = hora_inicio === undefined || hora_inicio === '' ? null : hora_inicio;
+  if (!Number.isInteger(id) || !fechaValida(fecha) || (hora !== null && !HORA.test(hora)))
+    return res.status(400).json({ ok: false, error: 'Fecha u hora no válidas' });
+
+  if (!(await Act.mover(id, req.session.usuario.id, fecha, hora)))
+    return res.status(404).json({ ok: false, error: 'Solo se pueden reprogramar actividades pendientes' });
+  res.json({ ok: true });
+};
+
+exports.calendario = (req, res) => res.render('calendario', { colores: COLORES });
+
 // ---------- CRUD existente ----------
-exports.nuevo = async (req, res) => res.render('formulario', { a: vacia(), error: null, accion: '/actividades', hoyMin: await minHoy(req.session.usuario.id) });
+// Calendario -> /actividades/nueva?fecha=YYYY-MM-DD&hora=HH:MM
+exports.nuevo = async (req, res) => {
+  const a = vacia();
+  if (fechaValida(req.query.fecha)) a.fecha = req.query.fecha;
+  if (HORA.test(req.query.hora || '')) a.hora_inicio = req.query.hora;
+  res.render('formulario', { a, error: null, accion: '/actividades', hoyMin: await minHoy(req.session.usuario.id) });
+};
 
 exports.crear = async (req, res) => {
   const uid = req.session.usuario.id;
   try {
     const n0 = (await Act.logros(uid)).filter(l => l.fecha).length;
-    await Act.crear(uid, req.body);
+    const rep = REPETICIONES[req.body.repetir];
+    if (rep) {
+      // Serie: siempre pendientes (lo programado no cuenta hasta completarse)
+      if (!fechaValida(req.body.fecha)) throw new Error('Fecha no válida');
+      await Act.crearSerie(uid, req.body, Array.from({ length: rep.n }, (_, i) => sumarDias(req.body.fecha, i * rep.paso)));
+    } else {
+      await Act.crear(uid, req.body);
+    }
     const n1 = (await Act.logros(uid)).filter(l => l.fecha).length;
-    res.redirect('/bandeja?ok=' + encodeURIComponent(n1 > n0 ? '🏆 ¡Logro desbloqueado!' : 'Actividad guardada'));
+    res.redirect('/bandeja?ok=' + encodeURIComponent(n1 > n0 ? '🏆 ¡Logro desbloqueado!'
+      : rep ? `Se crearon ${rep.n} actividades pendientes` : 'Actividad guardada'));
   } catch (e) {
     res.render('formulario', { a: req.body, error: mensajeError(e), accion: '/actividades', hoyMin: await minHoy(uid) });
   }

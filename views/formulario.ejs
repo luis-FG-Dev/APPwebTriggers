@@ -16,6 +16,9 @@
 <div class="grupo"><span>Fecha</span><div class="chips rapidos"><button type="button" data-d="0">Hoy</button><button type="button" data-d="1">Ayer</button><button type="button" data-d="-1">Mañana</button></div>
 <input type="date" name="fecha" id="fecha" value="<%= a.fecha %>" required></div>
 <div class="grupo"><span>Hora de inicio (opcional)</span><input type="time" name="hora_inicio" id="hora" value="<%= a.hora_inicio || '' %>"></div>
+<% if (!a.id) { %><div class="grupo"><span>Repetir (opcional)</span><select name="repetir" id="repetir">
+<option value="">No repetir</option><option value="diaria" <%= a.repetir === 'diaria' ? 'selected' : '' %>>Diario por 7 días</option><option value="semanal" <%= a.repetir === 'semanal' ? 'selected' : '' %>>Semanal por 4 semanas</option></select>
+<small id="rep-nota"></small></div><% } %>
 <div class="grupo"><span>Prioridad</span><div class="chips"><% PRIOS.forEach(p => { %><label class="chip" style="--cc:<%= p[2] %>"><input type="radio" name="prioridad" value="<%= p[0] %>" <%= prioActual === p[0] ? 'checked' : '' %>><%= p[1] %> <%= p[0] %></label><% }) %></div></div>
 <div class="grupo"><span>Estado</span><div class="chips"><% ESTADOS.forEach(e => { %><label class="chip" style="--cc:#a78bfa"><input type="radio" name="estado" value="<%= e[0] %>" <%= estadoActual === e[0] ? 'checked' : '' %>><%= e[1] %></label><% }) %></div></div>
 <button id="guardar"><%= a.id ? 'Guardar cambios' : 'Guardar actividad' %></button></form>

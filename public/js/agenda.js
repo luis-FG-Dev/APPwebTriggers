@@ -11,9 +11,9 @@
     const aro = $('#aro'); if (!aro) return;                       // solo existe en la bandeja
     const p = Math.min(d.minutosHoy / d.meta, 1);
     aro.dataset.hoy = d.minutosHoy; aro.style.strokeDashoffset = 327 * (1 - p);
-    $('#aro-num').textContent = d.minutosHoy;
-    $('#kpi-racha').textContent = d.racha;
-    $('#kpi-total').textContent = d.totalCompletadas;
+    // data-n también: vida.js anima los contadores desde data-n
+    [['#aro-num', d.minutosHoy], ['#kpi-racha', d.racha], ['#kpi-total', d.totalCompletadas]]
+      .forEach(([sel, val]) => { const el = $(sel); el.dataset.n = val; el.textContent = val; });
 
     $('#enf-txt').textContent = `Meta diaria: ${d.meta} min — Llevas ${d.minutosHoy} min completados`;
     $('#enf-barra').style.width = Math.round(p * 100) + '%';
