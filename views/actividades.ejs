@@ -1,11 +1,16 @@
 <%- include('partials/cabecera') %>
+<% const PRIO = { alta: '🔴', media: '🟡', baja: '🟢' }; %>
 <div class="titulo"><h1>Mis actividades</h1><a class="btn" href="/actividades/nueva">+ Nueva</a></div>
 <section class="tarjeta" style="--i:0"><div id="filtros" class="filtros"><input id="q" placeholder="🔍 Buscar…">
-<select id="cat"><option value="">Todas</option><% cats.forEach(c => { %><option><%= c %></option><% }) %></select>
+<select id="cat" title="Categoría"><option value="">Todas las categorías</option><% cats.forEach(c => { %><option><%= c %></option><% }) %></select>
+<select id="es" title="Estado"><option value="">Todos los estados</option><option value="pendiente">Pendiente</option><option value="completada">Completada</option><option value="cancelada">Cancelada</option></select>
+<select id="pri" title="Prioridad"><option value="">Todas las prioridades</option><option value="alta">🔴 Alta</option><option value="media">🟡 Media</option><option value="baja">🟢 Baja</option></select>
 <input id="desde" type="date" title="Desde"><input id="hasta" type="date" title="Hasta"></div>
 <small id="cuantas"><%= actividades.length %> actividades</small>
-<% if (!actividades.length) { %><p class="vacio">✨ Aún no hay nada. Registra tu primera actividad.</p><% } else { %>
-<table><% actividades.forEach(a => { %><tr data-t="<%= (a.titulo + ' ' + (a.descripcion || '')).toLowerCase() %>" data-c="<%= a.categoria %>" data-f="<%= a.fecha %>">
-<td><%= a.fecha %></td><td><b><%= a.titulo %></b><br><small><%= a.descripcion || '' %></small></td><td><span class="etiqueta" data-c="<%= a.categoria %>"><%= a.categoria %></span></td><td><%= a.duracion_min %> min</td>
-<td class="acciones"><a href="/actividades/<%= a.id %>/editar">Editar</a><form method="post" action="/actividades/<%= a.id %>/eliminar" data-borrar><button class="link">Borrar</button></form></td></tr><% }) %></table><% } %></section>
+<% if (!actividades.length) { %><p class="vacio">✨ Aún no hay nada. Agenda tu primera actividad.</p><% } else { %>
+<table><% actividades.forEach(a => { %><tr data-t="<%= (a.titulo + ' ' + (a.descripcion || '')).toLowerCase() %>" data-c="<%= a.categoria %>" data-f="<%= a.fecha %>" data-e="<%= a.estado %>" data-p="<%= a.prioridad %>">
+<td><%= a.fecha %><br><small><%= a.hora_inicio || '' %></small></td><td><b><%= a.titulo %></b><br><small><%= a.descripcion || '' %></small></td><td><span class="etiqueta" data-c="<%= a.categoria %>"><%= a.categoria %></span></td><td><%= a.duracion_min %> min</td>
+<td><%= PRIO[a.prioridad] %></td><td class="estado-celda"><span class="estado <%= a.estado %>"><%= a.estado %></span></td>
+<td class="acciones"><% if (a.estado === 'pendiente') { %><form method="post" action="/actividades/<%= a.id %>/completar" data-completar class="hecho-form"><button class="hecho" title="Marcar como completada">✓</button></form><% } %><a href="/actividades/<%= a.id %>/editar">Editar</a><form method="post" action="/actividades/<%= a.id %>/eliminar" data-borrar><button class="link">Borrar</button></form></td></tr><% }) %></table><% } %></section>
+<script src="/js/agenda.js"></script>
 <%- include('partials/pie') %>

@@ -1,0 +1,48 @@
+/* ===== Agenda: estilos de la Fase 4 (se carga después de estilo.css) ===== */
+
+/* botón ✓ compacto (estilo.css fuerza width:100% a los botones dentro de form) */
+.hecho{width:auto!important;padding:6px 12px;line-height:1;background:linear-gradient(135deg,#22c55e,#4ade80)}
+.hecho:hover{box-shadow:0 8px 20px rgba(34,197,94,.45)}
+.hecho-form{margin:0}
+.bloque h3{margin:18px 0 4px;font-size:.9rem;color:var(--suave)}
+.vacio[hidden]{display:none}
+
+/* etiquetas de estado */
+.estado{padding:3px 10px;border-radius:99px;font-size:.78rem;background:var(--borde);color:var(--suave)}
+.estado.pendiente{background:color-mix(in srgb,#f59e0b 20%,transparent);color:#f59e0b}
+.estado.completada{background:color-mix(in srgb,#4ade80 20%,transparent);color:#4ade80}
+.estado.cancelada{background:color-mix(in srgb,#f0616d 20%,transparent);color:#f0616d}
+
+/* panel de enfoque diario */
+.enfoque p{margin:0 0 10px}
+.enfoque .barra-meta{height:12px;margin-bottom:8px}
+.enfoque .barra-meta i{transition:width 1s cubic-bezier(.2,.8,.2,1)}
+
+/* filtros de "Mis actividades": 3 columnas, búsqueda a todo el ancho */
+.filtros{grid-template-columns:repeat(3,1fr)}
+.filtros #q{grid-column:1/-1}
+@media(max-width:800px){.filtros{grid-template-columns:1fr}}
+
+/* chips deshabilitados (p. ej. "Completada" con fecha futura) */
+.chip:has(input:disabled){opacity:.35;cursor:not-allowed;pointer-events:none}
+
+/* ===== Calendario (FullCalendar usa variables --fc-*) ===== */
+.tarjeta.cal:hover{transform:none;box-shadow:none}
+.fc{--fc-border-color:var(--borde);--fc-page-bg-color:transparent;--fc-neutral-bg-color:var(--fondo);
+  --fc-today-bg-color:color-mix(in srgb,var(--acento) 14%,transparent);--fc-now-indicator-color:#f0616d;
+  --fc-list-event-hover-bg-color:var(--fondo);--fc-event-border-color:transparent;color:var(--texto)}
+.fc a{color:inherit}
+.fc .fc-toolbar-title{font-size:1.15rem}
+.fc .fc-button{width:auto;padding:.45em .9em;border:1px solid var(--borde);border-radius:10px;font-size:.85rem;
+  background:var(--fondo);color:var(--texto);box-shadow:none;transform:none}
+.fc .fc-button:hover{background:var(--borde);box-shadow:none;transform:none}
+.fc .fc-button-primary:not(:disabled).fc-button-active,
+.fc .fc-button-primary:not(:disabled):active{background:var(--acento2);border-color:var(--acento);color:#fff}
+.fc .fc-button:disabled{opacity:.5}
+.fc .fc-col-header-cell-cushion,.fc .fc-daygrid-day-number{color:var(--texto)}
+.fc .fc-list-day-cushion{background:var(--fondo)}
+.fc-event{cursor:pointer;border-radius:6px}
+.fc-event.estado-completada{opacity:.55;text-decoration:line-through;cursor:default}
+.fc-event.prioridad-alta{box-shadow:inset 4px 0 0 #f0616d}
+.leyenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:.8rem;color:var(--suave)}
+.leyenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--cc)}

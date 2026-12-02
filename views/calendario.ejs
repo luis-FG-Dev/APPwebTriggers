@@ -1,0 +1,11 @@
+<%- include('partials/cabecera') %>
+<div class="titulo"><h1>Calendario</h1><a class="btn" href="/actividades/nueva">+ Nueva actividad</a></div>
+<section class="tarjeta cal" style="--i:0">
+<div id="calendario"></div>
+<div class="leyenda"><% Object.entries(colores).forEach(([cat, c]) => { %><span style="--cc:<%= c %>"><%= cat %></span><% }) %>
+<span style="--cc:transparent">· Arrastra una pendiente para reprogramarla · clic en un día vacío para crear</span></div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/es.global.min.js"></script>
+<script src="/js/calendario.js"></script>
+<%- include('partials/pie') %>

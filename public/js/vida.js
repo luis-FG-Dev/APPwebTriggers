@@ -21,10 +21,11 @@ $('form[data-borrar]').forEach(f => f.onsubmit = e => { e.preventDefault(); if (
 const ok = new URLSearchParams(location.search).get('ok');
 if (ok) { const t = $('#toast')[0]; t.textContent = '✓ ' + ok; t.classList.add('ver');
   setTimeout(() => t.classList.remove('ver'), 2800); history.replaceState(null, '', location.pathname); }
-if ($('#filtros')[0]) { const q = $('#q')[0], c = $('#cat')[0], d1 = $('#desde')[0], d2 = $('#hasta')[0], filas = $('tr[data-t]');
+if ($('#filtros')[0]) { const q = $('#q')[0], c = $('#cat')[0], es = $('#es')[0], pr = $('#pri')[0], d1 = $('#desde')[0], d2 = $('#hasta')[0], filas = $('tr[data-t]');
   $('#filtros')[0].oninput = () => { let v = 0; filas.forEach(r => {
-    const ok = r.dataset.t.includes(q.value.toLowerCase()) && (!c.value || r.dataset.c === c.value) && (!d1.value || r.dataset.f >= d1.value) && (!d2.value || r.dataset.f <= d2.value);
+    const ok = r.dataset.t.includes(q.value.toLowerCase()) && (!c.value || r.dataset.c === c.value) && (!es.value || r.dataset.e === es.value) && (!pr.value || r.dataset.p === pr.value) && (!d1.value || r.dataset.f >= d1.value) && (!d2.value || r.dataset.f <= d2.value);
     r.style.display = ok ? '' : 'none'; v += ok ? 1 : 0; });
     $('#cuantas')[0].textContent = v + ' actividades'; }; }
 document.addEventListener('mousemove', e => { const t = e.target.closest('.tarjeta'); if (!t) return; const r = t.getBoundingClientRect();
   t.style.setProperty('--mx', e.clientX - r.left + 'px'); t.style.setProperty('--my', e.clientY - r.top + 'px'); });
+
