@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="es" data-tema="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agenda personal · Taller de Bases de Datos</title>
+<meta name="description" content="Agenda personal con calendario, rachas y logros. Aplica restricciones, disparadores y procedimientos almacenados en MySQL.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%237c5cf0'/%3E%3C/svg%3E">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('tema')||'dark'}catch(e){}</script>
+<style>
+:root{--fondo:#16151f;--tarj:#1f1d2b;--borde:#2d2a3f;--texto:#ece9fb;--suave:#9a96b5;--acento:#a78bfa;--acento2:#7c5cf0;
+  --ok:#4ade80;--azul:#60a5fa;--naranja:#fb923c;--rosa:#f472b6;--mal:#f0616d;--codigo:#13121a;color-scheme:dark}
+[data-tema=light]{--fondo:#f4f2fb;--tarj:#fff;--borde:#e5e1f5;--texto:#241f3a;--suave:#6b6685;--acento:#7c5cf0;--acento2:#5b3fd1;
+  --ok:#15803d;--azul:#1d4ed8;--naranja:#c2410c;--rosa:#be185d;--mal:#dc2626;--codigo:#201b36;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;background:var(--fondo);color:var(--texto);transition:background .4s,color .4s}
+a{color:var(--acento);text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:2px solid var(--acento);outline-offset:3px;border-radius:6px}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{font-size:.88em;background:color-mix(in srgb,var(--acento) 14%,transparent);color:var(--acento);padding:2px 7px;border-radius:6px}
+small{color:var(--suave)}
+
+/* ---------- estructura: barra lateral + contenido (igual que la aplicación) ---------- */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+.app::before,.app::after{content:"";position:fixed;width:460px;height:460px;border-radius:50%;filter:blur(110px);opacity:.22;z-index:-1;background:var(--acento2);animation:flota 11s ease-in-out infinite;pointer-events:none}
+.app::before{top:-140px;right:-100px}.app::after{bottom:-160px;left:200px;background:var(--rosa);animation-delay:-5s}
+@keyframes flota{50%{transform:translate(60px,40px) scale(1.15)}}
+aside{position:sticky;top:0;height:100vh;padding:24px 16px;display:flex;flex-direction:column;gap:20px;background:var(--tarj);border-right:1px solid var(--borde);transition:background .4s}
+.marca{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.2rem}
+.gema{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--acento),var(--acento2));animation:gira 6s linear infinite}
+@keyframes gira{50%{border-radius:50%}to{transform:rotate(360deg)}}
+.perfil{display:grid;justify-items:center;gap:4px;padding:16px;border-radius:14px;background:var(--fondo);text-align:center}
+.avatar{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:1.1rem;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--acento),var(--acento2));box-shadow:0 0 0 4px var(--borde)}
+nav{display:grid;gap:4px}
+nav a,.lat-pie a{padding:10px 14px;border-radius:10px;color:var(--suave);transition:.25s}
+nav a:hover,.lat-pie a:hover{background:var(--fondo);color:var(--texto);text-decoration:none}
+nav a.on{background:linear-gradient(90deg,var(--acento2),var(--acento));color:#fff}
+.lat-pie{margin-top:auto;display:grid;gap:6px}
+main{padding:32px clamp(18px,3.2vw,48px) 56px;max-width:1240px;width:100%}
+section.bloque{margin-top:72px}
+section.bloque>header{margin-bottom:24px;max-width:70ch}
+h2.sec{font-size:1.7rem;line-height:1.2;margin-bottom:8px;background:linear-gradient(90deg,var(--texto),var(--acento));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--suave);font-size:1.05rem}
+h3{font-size:1.05rem;margin-bottom:6px}
+
+/* ---------- componentes ---------- */
+.tarjeta{background:radial-gradient(380px circle at var(--mx,-200px) var(--my,-200px),color-mix(in srgb,var(--acento) 14%,transparent),transparent 60%),var(--tarj);
+  border:1px solid var(--borde);border-radius:18px;padding:22px;transition:background .4s,border-color .3s}
+.tarjeta:hover{border-color:color-mix(in srgb,var(--acento) 45%,var(--borde))}
+button,.btn{position:relative;border:0;border-radius:10px;padding:11px 20px;font:inherit;font-size:.95rem;cursor:pointer;color:#fff;display:inline-block;
+  background:linear-gradient(135deg,var(--acento2),var(--acento));transition:transform .2s,box-shadow .2s}
+button:hover,.btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(124,92,240,.45);text-decoration:none}
+button:active{transform:scale(.97)}
+.suave{background:var(--fondo);color:var(--texto);box-shadow:none;border:1px solid var(--borde)}
+.suave:hover{box-shadow:none;border-color:var(--acento)}
+.etiqueta{display:inline-block;background:color-mix(in srgb,var(--cc,var(--acento)) 18%,transparent);color:var(--cc,var(--acento));padding:2px 10px;border-radius:99px;font-size:.78rem;font-weight:600;white-space:nowrap}
+[data-c=estudio]{--cc:#a78bfa}[data-c=trabajo]{--cc:var(--azul)}[data-c=deporte]{--cc:var(--ok)}[data-c=hogar]{--cc:var(--naranja)}[data-c=ocio]{--cc:var(--rosa)}[data-c=otro]{--cc:#94a3b8}
+.antes{--cc:var(--naranja)}.despues{--cc:var(--ok)}.falla{--cc:var(--mal)}
+
+/* ---------- inicio ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;align-items:center;min-height:calc(100vh - 100px)}
+.hero h1{font-size:clamp(2.3rem,4.6vw,3.6rem);line-height:1.05;letter-spacing:-.02em;background:linear-gradient(90deg,var(--texto),var(--acento));-webkit-background-clip:text;background-clip:text;color:transparent;margin-bottom:16px;padding-bottom:.08em}
+.hero .lead{max-width:46ch;font-size:1.12rem}
+.acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.tec{display:flex;flex-wrap:wrap;gap:8px;margin-top:28px}
+.tec span{padding:5px 12px;border:1px solid var(--borde);border-radius:99px;font-size:.82rem;color:var(--suave);background:var(--tarj)}
+.hero>div:first-child{animation:entra .8s cubic-bezier(.2,.8,.2,1) both}
+.hero>.demo{animation:entra .8s .15s cubic-bezier(.2,.8,.2,1) both}
+@keyframes entra{from{opacity:0;transform:translateY(22px)}}
+
+/* demo interactiva (réplica de la bandeja) */
+.demo{display:grid;gap:14px}
+.demo-top{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+.anillo{display:flex;align-items:center;gap:14px}
+.anillo svg{width:92px;flex:none;transform:rotate(-90deg)}
+.anillo circle{fill:none;stroke-width:10;stroke-linecap:round}
+.anillo .fondo{stroke:var(--borde)}
+#aro{stroke:var(--acento);stroke-dasharray:327;stroke-dashoffset:327;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 6px var(--acento))}
+.anillo b{font-size:2.1rem;line-height:1;display:block}
+.kpi{display:grid;align-content:center;gap:2px}.kpi b{font-size:1.9rem;line-height:1.1}
+.demo h3{font-size:.95rem;color:var(--suave);margin-bottom:10px;font-weight:600}
+.tarea{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--borde);transition:opacity .4s}
+.tarea:first-of-type{border-top:0}
+.tarea>div{flex:1;min-width:0}.tarea b{display:block;transition:color .3s}
+.tarea .hecho{width:38px;height:38px;padding:0;border-radius:10px;font-size:1.05rem;display:grid;place-items:center;background:linear-gradient(135deg,#16a34a,var(--ok))}
+.tarea.listo{opacity:.55}.tarea.listo b{text-decoration:line-through}
+.tarea.listo .hecho{background:var(--borde);color:var(--suave);cursor:default;transform:none;box-shadow:none}
+.mapa{display:grid;grid-template-columns:repeat(14,1fr);gap:5px}
+.mapa i{aspect-ratio:1;border-radius:5px;background:var(--borde);transition:background .5s}
+.mapa i[data-n="1"]{background:color-mix(in srgb,var(--acento) 30%,var(--borde))}
+.mapa i[data-n="2"]{background:color-mix(in srgb,var(--acento) 55%,var(--borde))}
+.mapa i[data-n="3"]{background:color-mix(in srgb,var(--acento) 80%,var(--borde))}
+.mapa i[data-n="4"]{background:var(--acento)}.mapa i.hoy{outline:2px solid var(--acento);outline-offset:2px}
+.demo-pie{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-size:.82rem;color:var(--suave)}
+.demo-pie button{padding:6px 14px;font-size:.82rem}
+
+/* ---------- qué es ---------- */
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dos .tarjeta{border-left:4px solid var(--cc)}
+.dos ul,.lista{margin:10px 0 0;padding-left:1.1em;color:var(--suave)}.dos li,.lista li{margin:4px 0}
+.estados{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+.estados .flecha{color:var(--suave)}
+.estados .etiqueta{font-size:.9rem;padding:5px 14px}
+
+/* ---------- funciones ---------- */
+.funciones{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.funciones .tarjeta{display:grid;gap:6px;align-content:start;border-top:3px solid var(--cc,var(--acento))}
+.funciones .ico{font-size:1.7rem;line-height:1}
+.funciones p{color:var(--suave);font-size:.93rem}
+
+/* ---------- base de datos ---------- */
+.er-marco-pagina{overflow-x:auto;padding:18px}
+svg.er{display:block;width:100%;min-width:760px;height:auto}
+.er-marco{fill:var(--fondo);stroke:var(--borde);stroke-width:1.2}
+.er-cab{fill:var(--acento2)}
+.er-nombre{fill:#fff;font:700 14px ui-monospace,Consolas,monospace}
+.er-col{fill:var(--texto);font:12.5px ui-monospace,Consolas,monospace}
+.er-tag{fill:color-mix(in srgb,var(--acento) 20%,transparent)}.er-tagt{font:700 10px system-ui,sans-serif;fill:var(--acento)}
+.er-tag.fk{fill:color-mix(in srgb,var(--azul) 22%,transparent)}.er-tagt.fk{fill:var(--azul)}
+.er-tag.uq{fill:color-mix(in srgb,var(--naranja) 22%,transparent)}.er-tagt.uq{fill:var(--naranja)}
+.er-tag.ck{fill:color-mix(in srgb,var(--rosa) 22%,transparent)}.er-tagt.ck{fill:var(--rosa)}
+.er-tag.en{fill:color-mix(in srgb,var(--ok) 22%,transparent)}.er-tagt.en{fill:var(--ok)}
+.er-punteada .er-marco{stroke-dasharray:6 5}
+.er-rel path{fill:none;stroke:var(--acento);stroke-width:2}.er-rel path.er-pun{stroke:var(--suave);stroke-dasharray:6 5}
+.er-rel text{fill:var(--suave);font:600 11px system-ui,sans-serif}.er-rel text.n{fill:var(--acento);font-size:13px;font-weight:700}
+.leyenda{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:.85rem;color:var(--suave)}
+.leyenda span{display:inline-flex;align-items:center;gap:6px}
+.pastilla{font:700 .68rem system-ui;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--cc) 22%,transparent);color:var(--cc)}
+.pastilla.pk{--cc:var(--acento)}.pastilla.fk{--cc:var(--azul)}.pastilla.uq{--cc:var(--naranja)}.pastilla.ck{--cc:var(--rosa)}.pastilla.en{--cc:var(--ok)}
+
+.pestanas{display:flex;gap:6px;flex-wrap:wrap;margin:30px 0 14px;padding:5px;border-radius:14px;background:var(--tarj);border:1px solid var(--borde);width:fit-content;max-width:100%}
+.pestanas button{background:none;color:var(--suave);padding:9px 18px;box-shadow:none}
+.pestanas button:hover{color:var(--texto);transform:none;box-shadow:none}
+.pestanas button[aria-selected=true]{background:linear-gradient(135deg,var(--acento2),var(--acento));color:#fff}
+.panel[hidden]{display:none}
+.panel{animation:aparece .35s ease both}@keyframes aparece{from{opacity:0;transform:translateY(8px)}}
+.tabla{width:100%;border-collapse:collapse;font-size:.93rem}
+.tabla th{text-align:left;font-weight:600;color:var(--suave);font-size:.82rem;padding:0 12px 10px}
+.tabla td{padding:13px 12px;border-top:1px solid var(--borde);vertical-align:top}
+.tabla tr:hover td{background:color-mix(in srgb,var(--acento) 5%,transparent)}
+.tabla td:first-child{white-space:nowrap}
+.envuelve{overflow-x:auto;padding:14px 10px}
+.momento{font:700 .72rem system-ui;padding:3px 9px;border-radius:7px;white-space:nowrap}
+.momento.before{background:color-mix(in srgb,var(--azul) 20%,transparent);color:var(--azul)}
+.momento.after{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.procs{display:grid;gap:14px}
+.proc h3{font-family:ui-monospace,Consolas,monospace;color:var(--acento);font-size:1rem}
+.proc p{color:var(--suave);margin-bottom:10px}
+.reglas{display:grid;gap:6px;font-size:.92rem}
+.reglas div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:var(--fondo)}
+.reglas .sale{font-weight:600}.reglas .a{color:var(--suave)}
+.logros-lista{display:flex;flex-wrap:wrap;gap:8px}
+.logros-lista span{padding:6px 12px;border-radius:12px;background:var(--fondo);font-size:.88rem}
+
+.linea{list-style:none;margin:0;padding:0;counter-reset:paso;position:relative}
+.linea::before{content:"";position:absolute;left:17px;top:8px;bottom:8px;width:2px;background:var(--borde)}
+.linea li{counter-increment:paso;position:relative;padding:0 0 22px 52px}
+.linea li:last-child{padding-bottom:0}
+.linea li::before{content:counter(paso);position:absolute;left:0;top:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--acento2),var(--acento));box-shadow:0 0 0 5px var(--fondo)}
+.linea b{display:block}.linea p{color:var(--suave);font-size:.93rem;margin-top:2px}
+
+/* ---------- instalación ---------- */
+.codigo{position:relative;margin:10px 0 4px}
+.codigo pre{margin:0;padding:16px 92px 16px 18px;border-radius:12px;background:var(--codigo);color:#e8e4fb;overflow-x:auto;font-size:.86rem;line-height:1.65;border:1px solid var(--borde)}
+.copiar{position:absolute;top:10px;right:10px;padding:5px 12px;font-size:.78rem;background:#2d2a3f;color:#ece9fb;box-shadow:none}
+.copiar:hover{background:var(--acento2);box-shadow:none;transform:none}
+.copiar.ok{background:var(--ok);color:#052e16}
+.cred{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.cred span{padding:8px 14px;border-radius:12px;background:var(--fondo);border:1px solid var(--borde);font-size:.9rem}
+details{border:1px solid var(--borde);border-radius:14px;background:var(--tarj);padding:0 18px;transition:border-color .3s}
+details[open]{border-color:color-mix(in srgb,var(--acento) 50%,var(--borde))}
+details+details{margin-top:10px}
+summary{cursor:pointer;padding:15px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.3rem;color:var(--acento);transition:transform .25s}
+details[open] summary::after{transform:rotate(45deg)}
+details .cuerpo{padding:0 0 16px;color:var(--suave)}details .cuerpo p+p,details .cuerpo .codigo{margin-top:8px}
+.sub{font-size:1.05rem;margin:34px 0 12px}
+
+/* ---------- demostración ---------- */
+.bloques{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:12px}
+.bloques .tarjeta{padding:16px 18px}
+.bloques h3{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.95rem}
+.bloques ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:5px;font-size:.88rem;color:var(--suave)}
+.bloques li{display:flex;gap:8px;align-items:baseline}.bloques li b{color:var(--texto);font-family:ui-monospace,Consolas,monospace;font-size:.8rem;min-width:2.2em}
+.bloques li.falla b{color:var(--mal)}
+
+footer{margin-top:80px;padding-top:24px;border-top:1px solid var(--borde);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:var(--suave);font-size:.9rem}
+#toast{position:fixed;bottom:24px;right:24px;max-width:min(360px,calc(100vw - 48px));padding:14px 22px;border-radius:12px;background:var(--acento2);color:#fff;transform:translateY(120px);opacity:0;transition:.5s cubic-bezier(.2,1.4,.4,1);z-index:20}
+#toast.ver{transform:none;opacity:1}
+
+/* ---------- adaptable ---------- */
+@media(max-width:1100px){.hero{grid-template-columns:1fr;min-height:0;padding-top:12px}.hero .lead{max-width:60ch}}
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  aside{position:sticky;top:0;z-index:10;height:auto;flex-direction:row;align-items:center;gap:12px;padding:10px 14px;border-right:0;border-bottom:1px solid var(--borde);overflow-x:auto}
+  .perfil,.lat-pie a{display:none}
+  nav{display:flex;gap:2px}nav a{white-space:nowrap;padding:8px 12px}
+  .lat-pie{margin:0 0 0 auto}.lat-pie button{padding:8px 14px;white-space:nowrap}
+  html{scroll-padding-top:76px}
+  section.bloque{margin-top:56px}
+  .dos{grid-template-columns:1fr}
+  .reglas div{grid-template-columns:1fr}.reglas .a{display:none}
+}
+@media(max-width:520px){.demo-top{grid-template-columns:1fr}.pestanas button{padding:8px 12px}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="marca"><span class="gema"></span>Agenda</div>
+  <div class="perfil"><div class="avatar">BD</div><b>Taller final</b><small>Bases de Datos</small></div>
+  <nav aria-label="Secciones">
+    <a href="#inicio" class="on">Inicio</a>
+    <a href="#que-es">Qué es</a>
+    <a href="#funciones">Funciones</a>
+    <a href="#base-de-datos">Base de datos</a>
+    <a href="#instalacion">Instalación</a>
+    <a href="#demostracion">Demostración</a>
+    <a href="#estructura">Estructura</a>
+  </nav>
+  <div class="lat-pie">
+    <button id="tema" class="suave" type="button">Cambiar tema</button>
+    <a href="#" data-repo>Ver en GitHub</a>
+  </div>
+</aside>
+
+<main>
+<!-- ===================== INICIO ===================== -->
+<section id="inicio" class="hero">
+  <div>
+    <h1>Agenda personal</h1>
+    <p class="lead">Planea tus días, ordénalos por hora y márcalos como hechos. Cada actividad cumplida suma a tu racha, a tu meta diaria y a tus logros.</p>
+    <div class="acciones">
+      <a class="btn" href="#instalacion">Instalar la aplicación</a>
+      <a class="btn suave" href="#base-de-datos">Ver la base de datos</a>
+    </div>
+    <div class="tec" aria-label="Tecnologías"><span>Node.js</span><span>Express</span><span>MySQL</span><span>EJS</span><span>FullCalendar</span><span>Chart.js</span><span>PDFKit</span></div>
+  </div>
+
+  <div class="demo" aria-label="Prueba interactiva">
+    <div class="demo-top">
+      <div class="tarjeta anillo">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="fondo" cx="60" cy="60" r="52"/><circle id="aro" cx="60" cy="60" r="52"/></svg>
+        <div><b id="d-min">0</b><small>de 120 min completados hoy</small></div>
+      </div>
+      <div class="tarjeta kpi"><small>Racha</small><b><span id="d-racha">0</span> días</b></div>
+    </div>
+    <div class="tarjeta">
+      <h3>Mi agenda de hoy</h3>
+      <div id="d-lista"></div>
+    </div>
+    <div class="tarjeta"><h3>Últimas 4 semanas</h3><div class="mapa" id="d-mapa" aria-hidden="true"></div></div>
+    <div class="demo-pie"><span>Maqueta interactiva: pulsa ✓ para completar una actividad.</span><button type="button" id="d-reiniciar" class="suave">Reiniciar</button></div>
+  </div>
+</section>
+
+<!-- ===================== QUÉ ES ===================== -->
+<section id="que-es" class="bloque">
+  <header>
+    <h2 class="sec">De registrar el pasado a planear el futuro</h2>
+    <p class="lead">La aplicación empezó como un cuaderno para anotar lo que ya habías hecho. Ahora es una agenda: puedes agendar con anticipación y solo lo que cumples cuenta para tus rachas y logros.</p>
+  </header>
+  <div class="dos">
+    <article class="tarjeta antes"><h3>Antes</h3><p class="lead">Un registro histórico.</p>
+      <ul><li>Solo se anotaba lo que ya había pasado.</li><li>Sin horas, prioridades ni estados.</li><li>Sin calendario ni avisos.</li></ul></article>
+    <article class="tarjeta despues"><h3>Ahora</h3><p class="lead">Una agenda completa.</p>
+      <ul><li>Se agenda a futuro, con hora y prioridad.</li><li>Calendario de mes, semana y día; arrastra para reprogramar.</li><li>Recurrencias, avisos del navegador e informe en PDF.</li></ul></article>
+  </div>
+  <div class="tarjeta" style="margin-top:16px">
+    <h3>El ciclo de una actividad</h3>
+    <p class="lead">Toda actividad tiene un estado. Solo las completadas cuentan para estadísticas, racha y logros.</p>
+    <div class="estados" role="list">
+      <span class="etiqueta" style="--cc:var(--naranja)" role="listitem">pendiente</span><span class="flecha" aria-hidden="true">se cumple</span>
+      <span class="etiqueta" style="--cc:var(--ok)" role="listitem">completada</span><span class="flecha" aria-hidden="true">o se descarta</span>
+      <span class="etiqueta" style="--cc:var(--mal)" role="listitem">cancelada</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FUNCIONES ===================== -->
+<section id="funciones" class="bloque">
+  <header><h2 class="sec">Todo lo que hace</h2><p class="lead">Pensada para el día a día: ver qué toca ahora, marcarlo y seguir.</p></header>
+  <div class="funciones">
+    <article class="tarjeta" data-c="estudio"><span class="ico">📅</span><h3>Calendario</h3><p>Vistas de mes, semana, día y lista, con color por categoría. Arrastra una actividad pendiente para cambiar su fecha.</p></article>
+    <article class="tarjeta" data-c="deporte"><span class="ico">✅</span><h3>Completar con un clic</h3><p>El botón ✓ marca la actividad sin recargar la página y actualiza tu meta, tu racha y tus logros al instante.</p></article>
+    <article class="tarjeta" data-c="trabajo"><span class="ico">🗂️</span><h3>Agenda ordenada</h3><p>Atrasadas, hoy y próximos días, ordenadas por fecha, hora y prioridad.</p></article>
+    <article class="tarjeta" data-c="ocio"><span class="ico">🔥</span><h3>Racha y mapa de calor</h3><p>Días seguidos con actividad cumplida y un mapa de las últimas cuatro semanas.</p></article>
+    <article class="tarjeta" data-c="hogar"><span class="ico">🎯</span><h3>Meta diaria</h3><p>Una barra de progreso con los minutos completados hoy frente a tu meta de 120.</p></article>
+    <article class="tarjeta" data-c="estudio"><span class="ico">🏆</span><h3>Logros</h3><p>Cinco insignias que se desbloquean solas, desde tu primera actividad hasta 1000 minutos.</p></article>
+    <article class="tarjeta" data-c="trabajo"><span class="ico">🔁</span><h3>Actividades recurrentes</h3><p>Repite una actividad todos los días por una semana o cada semana por un mes, en un solo paso.</p></article>
+    <article class="tarjeta" data-c="deporte"><span class="ico">🔔</span><h3>Avisos del navegador</h3><p>Una notificación 10 minutos antes de la hora de inicio, mientras la pestaña esté abierta.</p></article>
+    <article class="tarjeta" data-c="ocio"><span class="ico">📄</span><h3>Informe en PDF</h3><p>Resumen con tasa de cumplimiento y tabla de actividades, filtrable por fechas y estado.</p></article>
+    <article class="tarjeta" data-c="hogar"><span class="ico">🔍</span><h3>Búsqueda y filtros</h3><p>Encuentra actividades por texto, categoría, estado, prioridad y rango de fechas.</p></article>
+    <article class="tarjeta" data-c="otro"><span class="ico">🌗</span><h3>Modo claro y oscuro</h3><p>El tema se recuerda en tu navegador. Pruébalo en esta misma página.</p></article>
+    <article class="tarjeta" data-c="estudio"><span class="ico">🛡️</span><h3>Usuarios y administrador</h3><p>Cada persona ve solo sus actividades. El administrador revisa usuarios y el historial de cambios.</p></article>
+  </div>
+</section>
+
+<!-- ===================== BASE DE DATOS ===================== -->
+<section id="base-de-datos" class="bloque">
+  <header>
+    <h2 class="sec">La base de datos</h2>
+    <p class="lead">El corazón del taller: restricciones que protegen los datos, disparadores que reaccionan solos y procedimientos que concentran las reglas del negocio.</p>
+  </header>
+
+  <div class="tarjeta er-marco-pagina">
+    <svg class="er" viewBox="0 0 1000 540" role="img" aria-labelledby="er-t er-d"><title id="er-t">Diagrama entidad-relación</title><desc id="er-d">Seis tablas: usuarios, actividades, subtareas, logros, usuario_logros e historial, con sus claves y reglas de borrado.</desc>
+<g class="er-rel">
+ <path d="M260 95H390"/><text x="325" y="86" text-anchor="middle">CASCADE</text><text class="n" x="266" y="112">1</text><text class="n" x="376" y="112" text-anchor="end">N</text>
+ <path d="M640 95H770"/><text x="705" y="86" text-anchor="middle">CASCADE</text><text class="n" x="646" y="112">1</text><text class="n" x="756" y="112" text-anchor="end">N</text>
+ <path d="M145 182V380"/><text x="156" y="285">CASCADE</text><text class="n" x="132" y="200" text-anchor="end">1</text><text class="n" x="132" y="372" text-anchor="end">N</text>
+ <path d="M260 430H390"/><text x="325" y="421" text-anchor="middle">RESTRICT</text><text class="n" x="266" y="447">N</text><text class="n" x="376" y="447" text-anchor="end">1</text>
+ <path class="er-pun" d="M515 292V318H870V340"/><text x="700" y="311" text-anchor="middle">sin clave foránea: la escriben los disparadores</text>
+</g><g class="er-caja" transform="translate(30,30)">
+<rect class="er-marco" width="230" height="152" rx="12"/>
+<path class="er-cab" d="M0 12a12 12 0 0 1 12-12h206a12 12 0 0 1 12 12v22H0z"/>
+<text class="er-nombre" x="14" y="22">usuarios</text>
+<text class="er-col" x="14" y="50">id</text>
+<rect class="er-tag pk" x="193.2" y="37" width="26.8" height="17" rx="8.5"/><text class="er-tagt pk" x="206.6" y="49" text-anchor="middle">PK</text>
+<text class="er-col" x="14" y="72">nombre</text>
+<text class="er-col" x="14" y="94">correo</text>
+<rect class="er-tag uq" x="193.2" y="81" width="26.8" height="17" rx="8.5"/><text class="er-tagt uq" x="206.6" y="93" text-anchor="middle">UQ</text>
+<text class="er-col" x="14" y="116">clave</text>
+<text class="er-col" x="14" y="138">rol</text>
+<rect class="er-tag ck" x="193.2" y="125" width="26.8" height="17" rx="8.5"/><text class="er-tagt ck" x="206.6" y="137" text-anchor="middle">CK</text>
+</g><g class="er-caja" transform="translate(390,30)">
+<rect class="er-marco" width="250" height="262" rx="12"/>
+<path class="er-cab" d="M0 12a12 12 0 0 1 12-12h226a12 12 0 0 1 12 12v22H0z"/>
+<text class="er-nombre" x="14" y="22">actividades</text>
+<text class="er-col" x="14" y="50">id</text>
+<rect class="er-tag pk" x="213.2" y="37" width="26.8" height="17" rx="8.5"/><text class="er-tagt pk" x="226.6" y="49" text-anchor="middle">PK</text>
+<text class="er-col" x="14" y="72">usuario_id</text>
+<rect class="er-tag fk" x="213.2" y="59" width="26.8" height="17" rx="8.5"/><text class="er-tagt fk" x="226.6" y="71" text-anchor="middle">FK</text>
+<text class="er-col" x="14" y="94">titulo</text>
+<text class="er-col" x="14" y="116">descripcion</text>
+<text class="er-col" x="14" y="138">categoria</text>
+<rect class="er-tag ck" x="213.2" y="125" width="26.8" height="17" rx="8.5"/><text class="er-tagt ck" x="226.6" y="137" text-anchor="middle">CK</text>
+<text class="er-col" x="14" y="160">fecha</text>
+<text class="er-col" x="14" y="182">hora_inicio</text>
+<text class="er-col" x="14" y="204">duracion_min</text>
+<rect class="er-tag ck" x="213.2" y="191" width="26.8" height="17" rx="8.5"/><text class="er-tagt ck" x="226.6" y="203" text-anchor="middle">CK</text>
+<text class="er-col" x="14" y="226">estado</text>
+<rect class="er-tag en" x="200.4" y="213" width="39.6" height="17" rx="8.5"/><text class="er-tagt en" x="220.2" y="225" text-anchor="middle">ENUM</text>
+<text class="er-col" x="14" y="248">prioridad</text>
+<rect class="er-tag en" x="200.4" y="235" width="39.6" height="17" rx="8.5"/><text class="er-tagt en" x="220.2" y="247" text-anchor="middle">ENUM</text>
+</g><g class="er-caja" transform="translate(770,30)">
+<rect class="er-marco" width="200" height="130" rx="12"/>
+<path class="er-cab" d="M0 12a12 12 0 0 1 12-12h176a12 12 0 0 1 12 12v22H0z"/>
+<text class="er-nombre" x="14" y="22">subtareas</text>
+<text class="er-col" x="14" y="50">id</text>
+<rect class="er-tag pk" x="163.2" y="37" width="26.8" height="17" rx="8.5"/><text class="er-tagt pk" x="176.6" y="49" text-anchor="middle">PK</text>
+<text class="er-col" x="14" y="72">actividad_id</text>
+<rect class="er-tag fk" x="163.2" y="59" width="26.8" height="17" rx="8.5"/><text class="er-tagt fk" x="176.6" y="71" text-anchor="middle">FK</text>
+<text class="er-col" x="14" y="94">titulo</text>
+<text class="er-col" x="14" y="116">completada</text>
+<rect class="er-tag ck" x="163.2" y="103" width="26.8" height="17" rx="8.5"/><text class="er-tagt ck" x="176.6" y="115" text-anchor="middle">CK</text>
+</g><g class="er-caja" transform="translate(30,380)">
+<rect class="er-marco" width="230" height="108" rx="12"/>
+<path class="er-cab" d="M0 12a12 12 0 0 1 12-12h206a12 12 0 0 1 12 12v22H0z"/>
+<text class="er-nombre" x="14" y="22">usuario_logros</text>
+<text class="er-col" x="14" y="50">usuario_id</text>
+<rect class="er-tag pk" x="174.0" y="37" width="46.0" height="17" rx="8.5"/><text class="er-tagt pk" x="197.0" y="49" text-anchor="middle">PK·FK</text>
+<text class="er-col" x="14" y="72">logro_id</text>
+<rect class="er-tag pk" x="174.0" y="59" width="46.0" height="17" rx="8.5"/><text class="er-tagt pk" x="197.0" y="71" text-anchor="middle">PK·FK</text>
+<text class="er-col" x="14" y="94">fecha</text>
+</g><g class="er-caja" transform="translate(390,380)">
+<rect class="er-marco" width="250" height="130" rx="12"/>
+<path class="er-cab" d="M0 12a12 12 0 0 1 12-12h226a12 12 0 0 1 12 12v22H0z"/>
+<text class="er-nombre" x="14" y="22">logros</text>
+<text class="er-col" x="14" y="50">id</text>
+<rect class="er-tag pk" x="213.2" y="37" width="26.8" height="17" rx="8.5"/><text class="er-tagt pk" x="226.6" y="49" text-anchor="middle">PK</text>
+<text class="er-col" x="14" y="72">nombre</text>
+<text class="er-col" x="14" y="94">descripcion</text>
+<text class="er-col" x="14" y="116">icono</text>
+</g><g class="er-caja er-punteada" transform="translate(770,340)">
+<rect class="er-marco" width="200" height="174" rx="12"/>
+<path class="er-cab" d="M0 12a12 12 0 0 1 12-12h176a12 12 0 0 1 12 12v22H0z"/>
+<text class="er-nombre" x="14" y="22">historial</text>
+<text class="er-col" x="14" y="50">id</text>
+<rect class="er-tag pk" x="163.2" y="37" width="26.8" height="17" rx="8.5"/><text class="er-tagt pk" x="176.6" y="49" text-anchor="middle">PK</text>
+<text class="er-col" x="14" y="72">actividad_id</text>
+<text class="er-col" x="14" y="94">usuario_id</text>
+<text class="er-col" x="14" y="116">accion</text>
+<rect class="er-tag ck" x="163.2" y="103" width="26.8" height="17" rx="8.5"/><text class="er-tagt ck" x="176.6" y="115" text-anchor="middle">CK</text>
+<text class="er-col" x="14" y="138">titulo</text>
+<text class="er-col" x="14" y="160">fecha_cambio</text>
+</g></svg>
+    <div class="leyenda">
+      <span><i class="pastilla pk">PK</i> clave primaria</span>
+      <span><i class="pastilla fk">FK</i> clave foránea</span>
+      <span><i class="pastilla uq">UQ</i> único</span>
+      <span><i class="pastilla ck">CK</i> CHECK</span>
+      <span><i class="pastilla en">ENUM</i> lista de valores</span>
+    </div>
+  </div>
+
+  <div class="pestanas" role="tablist" aria-label="Conceptos de la base de datos">
+    <button role="tab" id="t-res" aria-controls="p-res" aria-selected="true" type="button">Restricciones</button>
+    <button role="tab" id="t-dis" aria-controls="p-dis" aria-selected="false" tabindex="-1" type="button">Disparadores</button>
+    <button role="tab" id="t-pro" aria-controls="p-pro" aria-selected="false" tabindex="-1" type="button">Procedimientos</button>
+  </div>
+
+  <!-- Restricciones -->
+  <div class="panel" id="p-res" role="tabpanel" aria-labelledby="t-res">
+    <div class="tarjeta envuelve"><table class="tabla">
+      <thead><tr><th>Restricción</th><th>Dónde</th><th>Qué garantiza</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pastilla pk">PRIMARY KEY</span></td><td>todas las tablas</td><td>Cada fila tiene un identificador único. En <code>usuario_logros</code> la clave es compuesta: un logro se gana una sola vez.</td></tr>
+        <tr><td><span class="pastilla fk">FOREIGN KEY</span> <code>CASCADE</code></td><td><code>actividades</code>, <code>subtareas</code>, <code>usuario_logros</code></td><td>Si borras un usuario se borran sus actividades; si borras una actividad, su checklist.</td></tr>
+        <tr><td><span class="pastilla fk">FOREIGN KEY</span> <code>RESTRICT</code></td><td><code>usuario_logros</code> → <code>logros</code></td><td>Un logro que alguien ya ganó no se puede borrar.</td></tr>
+        <tr><td><span class="pastilla uq">UNIQUE</span></td><td><code>usuarios.correo</code></td><td>No existen dos cuentas con el mismo correo.</td></tr>
+        <tr><td><span class="pastilla ck">CHECK</span></td><td><code>duracion_min</code>, <code>categoria</code>, <code>rol</code>, <code>accion</code>, <code>completada</code></td><td>La duración es mayor que cero; la categoría, el rol y la acción del historial solo toman valores válidos.</td></tr>
+        <tr><td><span class="pastilla en">ENUM</span></td><td><code>estado</code>, <code>prioridad</code></td><td>El estado es pendiente, completada o cancelada. La prioridad es baja, media o alta.</td></tr>
+        <tr><td><span class="pastilla" style="--cc:var(--suave)">NOT NULL · DEFAULT</span></td><td>campos de todas las tablas</td><td>Título, fecha y duración son obligatorios. Si no indicas nada: estado pendiente, prioridad media, categoría otro, rol usuario.</td></tr>
+        <tr><td><span class="pastilla" style="--cc:var(--suave)">INDEX</span></td><td><code>actividades</code></td><td>Consultas rápidas por usuario, estado y fecha (bandeja y calendario).</td></tr>
+      </tbody></table></div>
+    <p class="lead" style="margin-top:12px;font-size:.92rem"><code>historial</code> no tiene claves foráneas a propósito: es una bitácora que debe conservar el rastro aunque la actividad o el usuario ya no existan.</p>
+  </div>
+
+  <!-- Disparadores -->
+  <div class="panel" id="p-dis" role="tabpanel" aria-labelledby="t-dis" hidden>
+    <div class="tarjeta envuelve"><table class="tabla">
+      <thead><tr><th>Disparador</th><th>Momento</th><th>Qué hace</th></tr></thead>
+      <tbody>
+        <tr><td><code>trg_validar_fecha</code></td><td><span class="momento before">BEFORE INSERT</span></td><td>Rechaza una actividad que nace completada con fecha futura: lo futuro solo se planea como pendiente.</td></tr>
+        <tr><td><code>trg_validar_fecha_update</code></td><td><span class="momento before">BEFORE UPDATE</span></td><td>Si completas por adelantado una actividad futura, cambia su fecha a hoy. Si intentas mover una completada al futuro, la rechaza.</td></tr>
+        <tr><td><code>trg_despues_insertar</code></td><td><span class="momento after">AFTER INSERT</span></td><td>Anota CREADA en el historial y revisa los logros.</td></tr>
+        <tr><td><code>trg_historial_update</code></td><td><span class="momento after">AFTER UPDATE</span></td><td>Anota EDITADA con el título anterior, salvo cuando el cambio es pasar a completada.</td></tr>
+        <tr><td><code>trg_historial_completada</code></td><td><span class="momento after">AFTER UPDATE</span></td><td>Cuando una actividad pasa a completada, anota COMPLETADA y otorga los logros que correspondan al instante.</td></tr>
+        <tr><td><code>trg_historial_delete</code></td><td><span class="momento after">AFTER DELETE</span></td><td>Anota BORRADA usando los datos de la fila eliminada.</td></tr>
+      </tbody></table></div>
+
+    <h3 class="sub">¿Qué pasa cuando pulsas ✓?</h3>
+    <div class="tarjeta">
+      <ol class="linea">
+        <li><b>La aplicación actualiza la actividad</b><p><code>UPDATE actividades SET estado = 'completada'</code>, solo si estaba pendiente y es tuya.</p></li>
+        <li><b>Se ejecuta <code>trg_validar_fecha_update</code> (BEFORE UPDATE)</b><p>Si la fecha era futura, la cambia a hoy antes de guardar.</p></li>
+        <li><b>MySQL guarda el cambio</b><p>Con la restricción <code>ENUM</code> verificando que el estado sea válido.</p></li>
+        <li><b>Se ejecutan los dos disparadores AFTER UPDATE</b><p><code>trg_historial_update</code> no hace nada para no duplicar; <code>trg_historial_completada</code> anota COMPLETADA en el historial.</p></li>
+        <li><b>Se llama a <code>sp_revisar_logros</code></b><p>Cuenta solo lo completado y otorga los logros nuevos con <code>INSERT IGNORE</code>.</p></li>
+        <li><b>La aplicación avisa</b><p>Compara los logros de antes y después. Si hay uno nuevo, muestra 🏆 en pantalla.</p></li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- Procedimientos -->
+  <div class="panel" id="p-pro" role="tabpanel" aria-labelledby="t-pro" hidden>
+    <div class="procs">
+      <article class="tarjeta proc"><h3>sp_registrar_actividad</h3>
+        <p>Crea una actividad aplicando las reglas del estado y devuelve su id (útil para actividades recurrentes).</p>
+        <div class="reglas">
+          <div><span>La fecha es futura</span><span class="a">→</span><span class="sale"><span class="etiqueta" style="--cc:var(--naranja)">pendiente</span> siempre</span></div>
+          <div><span>Hoy o pasada y se pide pendiente</span><span class="a">→</span><span class="sale"><span class="etiqueta" style="--cc:var(--naranja)">pendiente</span></span></div>
+          <div><span>Hoy o pasada, cualquier otro valor</span><span class="a">→</span><span class="sale"><span class="etiqueta" style="--cc:var(--ok)">completada</span> (registro retroactivo)</span></div>
+          <div><span>Prioridad inválida</span><span class="a">→</span><span class="sale">se guarda como <code>media</code></span></div>
+        </div></article>
+      <article class="tarjeta proc"><h3>sp_resumen_usuario</h3>
+        <p>Cantidad de actividades y minutos <b>completados</b> por categoría. Alimenta el gráfico de la bandeja y el informe.</p></article>
+      <article class="tarjeta proc"><h3>sp_revisar_logros</h3>
+        <p>Otorga los logros que el usuario ya merece. Solo cuenta lo completado: lo agendado no da logros hasta cumplirse. Llamarlo varias veces no duplica nada.</p>
+        <div class="logros-lista"><span>🌱 Primer paso · 1 actividad</span><span>🔥 Constante · 10 actividades</span><span>🎯 Meta cumplida · 120 min en un día</span><span>🏆 Maratonista · 1000 min</span><span>🧭 Explorador · 4 categorías</span></div></article>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== INSTALACIÓN ===================== -->
+<section id="instalacion" class="bloque">
+  <header><h2 class="sec">Instalación</h2><p class="lead">Necesitas <a href="https://nodejs.org" target="_blank" rel="noopener">Node.js</a> (versión LTS) y <a href="https://www.apachefriends.org" target="_blank" rel="noopener">XAMPP</a>. En unos minutos queda funcionando.</p></header>
+  <div class="tarjeta">
+    <ol class="linea">
+      <li><b>Enciende MySQL en XAMPP</b><p>En el panel de control, pulsa Start en la fila de MySQL.</p></li>
+      <li><b>Importa la base de datos</b><p>Abre <a href="http://localhost/phpmyadmin" target="_blank" rel="noopener">phpMyAdmin</a>, ve a la pestaña Importar y sube <code>sql/agenda_db.sql</code>. Crea la base <code>agenda_db</code>; si ya existía, la reemplaza.</p></li>
+      <li><b>Configura las variables de entorno</b><p>Copia <code>.env.example</code> como <code>.env</code> y completa los datos.</p>
+        <div class="codigo"><pre><code>copy .env.example .env</code></pre><button class="copiar" type="button">Copiar</button></div>
+        <div class="codigo"><pre><code>PORT=3000
+SESSION_SECRET=
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=agenda_db</code></pre><button class="copiar" type="button">Copiar</button></div>
+        <p>Para generar un <code>SESSION_SECRET</code> seguro:</p>
+        <div class="codigo"><pre><code>node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"</code></pre><button class="copiar" type="button">Copiar</button></div></li>
+      <li><b>Instala y arranca</b><p>En una terminal dentro de la carpeta del proyecto:</p>
+        <div class="codigo"><pre><code>npm install
+npm run seed
+npm start</code></pre><button class="copiar" type="button">Copiar</button></div></li>
+      <li><b>Abre la aplicación</b><p>Entra a <a href="http://localhost:3000" target="_blank" rel="noopener">http://localhost:3000</a>. Los usuarios normales se crean desde Regístrate.</p>
+        <div class="cred"><span>Administrador: <code>admin@agenda.com</code></span><span>Contraseña: <code>admin123</code></span></div></li>
+    </ol>
+  </div>
+
+  <h3 class="sub">Si algo falla</h3>
+  <details><summary>«npm» no se reconoce como comando</summary><div class="cuerpo">
+    <p>Node.js no está instalado o la terminal no lo encuentra. Instala la versión LTS desde nodejs.org, cierra y vuelve a abrir la terminal (o VS Code por completo) y comprueba con <code>node -v</code>.</p>
+    <p>Si PowerShell bloquea los scripts, ejecuta una vez:</p>
+    <div class="codigo"><pre><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></pre><button class="copiar" type="button">Copiar</button></div></div></details>
+  <details><summary>Cannot find module 'express'</summary><div class="cuerpo"><p>Faltan los paquetes del proyecto. Ejecuta <code>npm install</code> dentro de la carpeta y vuelve a arrancar.</p></div></details>
+  <details><summary>ECONNREFUSED en el puerto 3306</summary><div class="cuerpo"><p>MySQL está apagado. Enciéndelo en XAMPP. Si el panel muestra otro puerto, por ejemplo 3307, agrega <code>DB_PORT=3307</code> al archivo <code>.env</code>.</p></div></details>
+  <details><summary>Todas las pantallas dicen «Algo salió mal»</summary><div class="cuerpo"><p>Casi siempre es la base de datos: no se importó <code>agenda_db.sql</code> o el nombre en <code>DB_NAME</code> no coincide. La terminal donde corre <code>npm start</code> muestra el error exacto.</p></div></details>
+</section>
+
+<!-- ===================== DEMOSTRACIÓN ===================== -->
+<section id="demostracion" class="bloque">
+  <header>
+    <h2 class="sec">Demostración para el taller</h2>
+    <p class="lead">El archivo <code>sql/demostracion.sql</code> prueba cada concepto paso a paso. En phpMyAdmin selecciona la base, abre la pestaña SQL y ejecuta un bloque a la vez, en orden. Al final, el bloque E1 borra todos sus datos.</p>
+  </header>
+  <div class="bloques">
+    <article class="tarjeta"><h3>Restricciones <span class="etiqueta" style="--cc:var(--rosa)">Parte A</span></h3><ul>
+      <li class="falla"><b>A1</b>PRIMARY KEY repetida</li><li class="falla"><b>A2</b>UNIQUE en el correo</li><li class="falla"><b>A3</b>NOT NULL en el título</li><li class="falla"><b>A4</b>FOREIGN KEY inexistente</li>
+      <li class="falla"><b>A5</b>CHECK de duración</li><li class="falla"><b>A6</b>CHECK de categoría</li><li class="falla"><b>A7</b>CHECK de rol</li><li class="falla"><b>A8</b>ENUM de estado</li>
+      <li><b>A9</b>DEFAULT</li><li><b>A10</b>CASCADE en subtareas</li></ul></article>
+    <article class="tarjeta"><h3>Disparadores <span class="etiqueta" style="--cc:var(--azul)">Parte B</span></h3><ul>
+      <li class="falla"><b>B1</b>BEFORE INSERT rechaza</li><li><b>B2</b>AFTER INSERT: historial y logro</li><li><b>B3</b>Meta cumplida automática</li><li><b>B4</b>Completar por adelantado</li>
+      <li class="falla"><b>B5</b>BEFORE UPDATE rechaza</li><li><b>B6</b>Edición auditada</li><li><b>B7</b>Borrado auditado</li><li><b>B8</b>Historial completo</li></ul></article>
+    <article class="tarjeta"><h3>Procedimientos <span class="etiqueta" style="--cc:var(--ok)">Parte C</span></h3><ul>
+      <li><b>C1</b>Fecha futura queda pendiente</li><li><b>C2</b>Hoy, pidiendo pendiente</li><li><b>C3</b>Retroactiva y prioridad inválida</li><li><b>C4</b>Resumen solo de lo completado</li>
+      <li><b>C5</b>Logro «Explorador»</li><li><b>C6</b>Sin logros duplicados</li></ul></article>
+    <article class="tarjeta"><h3>Verificación <span class="etiqueta" style="--cc:var(--naranja)">Partes D y E</span></h3><ul>
+      <li class="falla"><b>D1</b>RESTRICT en logros</li><li><b>D2</b>Inventario de restricciones</li><li><b>D3</b>Reglas CASCADE y RESTRICT</li><li><b>D4</b>Inventario de disparadores</li>
+      <li><b>D5</b>Inventario de procedimientos</li><li><b>E1</b>Limpieza de datos demo</li></ul></article>
+  </div>
+  <p class="lead" style="margin-top:14px;font-size:.92rem">Los bloques en rojo deben fallar: son 11, y ese error demuestra que la restricción o el disparador está funcionando.</p>
+</section>
+
+<!-- ===================== ESTRUCTURA ===================== -->
+<section id="estructura" class="bloque">
+  <header><h2 class="sec">Estructura del proyecto</h2><p class="lead">Arquitectura MVC: los modelos hablan con MySQL, los controladores deciden qué mostrar y las vistas son plantillas EJS.</p></header>
+  <div class="tarjeta">
+    <div class="codigo"><pre><code>APPwebTriggers/
+├── app.js              arranque del servidor
+├── config/             conexión a MySQL (lee .env)
+├── utils/              fechas en America/Bogota
+├── models/             consultas a la base de datos
+├── controllers/        lógica de cada pantalla
+├── routes/             direcciones de la aplicación y de la API JSON
+├── middleware/         sesión, perfiles y manejo de errores
+├── views/              pantallas (EJS)
+├── public/             estilos y scripts del navegador
+└── sql/
+    ├── agenda_db.sql       base de datos oficial
+    └── demostracion.sql    pruebas del taller</code></pre><button class="copiar" type="button">Copiar</button></div>
+  </div>
+</section>
+
+<footer>
+  <span>Taller final de Bases de Datos · restricciones, disparadores y procedimientos almacenados</span>
+  <a href="#inicio">Volver al inicio</a>
+</footer>
+</main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const toast = (msg) => { const t = $('#toast'); t.textContent = msg; t.classList.add('ver'); clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove('ver'), 3200); };
+
+  /* Enlace al repositorio: cambia solo esta línea */
+  const REPO = 'https://github.com/TU-USUARIO/APPwebTriggers';
+  $$('[data-repo]').forEach(a => { a.href = REPO; a.target = '_blank'; a.rel = 'noopener'; });
+
+  /* Tema claro / oscuro (se recuerda en el navegador) */
+  $('#tema').onclick = () => {
+    const t = document.documentElement.dataset.tema === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.tema = t; try { localStorage.setItem('tema', t); } catch (e) {}
+  };
+
+  /* Brillo que sigue al cursor en las tarjetas (como en la aplicación) */
+  document.addEventListener('pointermove', e => {
+    const c = e.target.closest && e.target.closest('.tarjeta'); if (!c) return;
+    const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+
+  /* Menú: sección activa mientras se hace scroll */
+  const enlaces = $$('nav a'), secciones = enlaces.map(a => $(a.getAttribute('href')));
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) enlaces.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id));
+  }), { rootMargin: '-35% 0px -60% 0px' });
+  secciones.forEach(s => s && io.observe(s));
+
+  /* Pestañas accesibles (flechas del teclado) */
+  const tabs = $$('[role=tab]');
+  const abrir = (t) => {
+    tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; $('#' + x.getAttribute('aria-controls')).hidden = !on; });
+  };
+  tabs.forEach((t, i) => {
+    t.onclick = () => abrir(t);
+    t.onkeydown = e => {
+      const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!k) return;
+      const n = tabs[(i + k + tabs.length) % tabs.length]; n.focus(); abrir(n); e.preventDefault();
+    };
+  });
+
+  /* Botones de copiar */
+  $$('.copiar').forEach(b => b.onclick = async () => {
+    const txt = $('code', b.parentElement).textContent;
+    try { await navigator.clipboard.writeText(txt); } catch (e) {
+      const a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove();
+    }
+    b.textContent = 'Copiado'; b.classList.add('ok'); setTimeout(() => { b.textContent = 'Copiar'; b.classList.remove('ok'); }, 1600);
+  });
+
+  /* ---- Maqueta interactiva de la bandeja ---- */
+  const TAREAS = [
+    { t: 'Estudiar bases de datos', m: 60, c: 'estudio', h: '09:00' },
+    { t: 'Ir al gimnasio',          m: 45, c: 'deporte', h: '17:30' },
+    { t: 'Entregar el sprint',      m: 30, c: 'trabajo', h: '20:00' }
+  ];
+  const PATRON = [0,1,0,2,3,0,1, 2,0,1,3,2,0,0, 1,2,2,0,3,4,1, 0,2,1,0,2,3];   // 27 días anteriores
+  const hechas = new Set();
+  const nivel = m => m === 0 ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 120 ? 3 : 4;
+  const mapa = $('#d-mapa');
+  mapa.innerHTML = PATRON.map(n => `<i data-n="${n}"></i>`).join('') + '<i class="hoy" data-n="0"></i>';
+
+  function pintar() {
+    const min = TAREAS.reduce((s, x, i) => s + (hechas.has(i) ? x.m : 0), 0);
+    $('#aro').style.strokeDashoffset = 327 * (1 - Math.min(min / 120, 1));
+    $('#d-min').textContent = min;
+    $('#d-racha').textContent = hechas.size ? 1 : 0;
+    mapa.lastChild.dataset.n = nivel(min);
+    $('#d-lista').innerHTML = TAREAS.map((x, i) => `
+      <div class="tarea${hechas.has(i) ? ' listo' : ''}">
+        <div><b>${x.t}</b><small>${x.h} · ${x.m} min</small></div>
+        <span class="etiqueta" data-c="${x.c}">${x.c}</span>
+        <button class="hecho" type="button" data-i="${i}" ${hechas.has(i) ? 'disabled aria-label="Completada"' : 'aria-label="Marcar como completada"'}>✓</button>
+      </div>`).join('');
+  }
+  $('#d-lista').addEventListener('click', e => {
+    const b = e.target.closest('.hecho'); if (!b || b.disabled) return;
+    const antes = TAREAS.reduce((s, x, i) => s + (hechas.has(i) ? x.m : 0), 0);
+    hechas.add(+b.dataset.i);
+    const despues = TAREAS.reduce((s, x, i) => s + (hechas.has(i) ? x.m : 0), 0);
+    pintar();
+    if (hechas.size === 1) toast('🌱 Logro desbloqueado: Primer paso');
+    else if (antes < 120 && despues >= 120) toast('🎯 Logro desbloqueado: Meta cumplida');
+    else toast('✓ Actividad completada');
+  });
+  $('#d-reiniciar').onclick = () => { hechas.clear(); pintar(); };
+  pintar();
+})();
+</script>
+</body>
+</html>
